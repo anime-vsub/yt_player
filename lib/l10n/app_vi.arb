@@ -1,0 +1,183 @@
+{
+  "@@locale": "vi",
+  "actionRetry": "Thử lại",
+  "actionBack": "Quay lại",
+  "actionClose": "Đóng",
+  "actionSave": "Lưu",
+  "actionCopyLink": "Sao chép liên kết",
+  "stateErrorTitle": "Không tải được dữ liệu",
+  "stateErrorGeneric": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+  "apiErrorNetwork": "Không có kết nối mạng. Kiểm tra Wi-Fi rồi thử lại.",
+  "apiErrorTimeout": "Máy chủ phản hồi quá lâu. Thử lại nhé.",
+  "apiErrorRateLimited": "Bạn thao tác hơi nhanh. Đợi vài giây rồi thử lại.",
+  "apiErrorHttp": "Nguồn phim trả về lỗi. Thử lại sau.",
+  "apiErrorParse": "Dữ liệu phim không đọc được (nguồn có thể đã đổi).",
+  "apiErrorNoStream": "Tập này chưa có nguồn phát.",
+  "apiErrorUnsupported": "Nguồn phim không hỗ trợ tính năng này.",
+  "apiErrorNotFound": "Nội dung này không còn trên nguồn phim.",
+  "apiErrorInternal": "Có lỗi nội bộ. Thử lại giúp mình nhé.",
+  "apiErrorUnknownSource": "Không tìm thấy nguồn phim `{id}`.",
+  "@apiErrorUnknownSource": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "apiErrorMissingHelper": "Chưa có yt-dlp nên không phát được YouTube. Cài bằng \"pip install -U yt-dlp\" hoặc đặt biến ANI_DUB_YTDL trỏ tới tệp thực thi.",
+  "apiErrorUnknown": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+  "playerErrorYoutubeBridge": "Chưa nối được bộ tách luồng YouTube.",
+  "playerErrorOpenSource": "Không mở được nguồn phát: {detail}",
+  "@playerErrorOpenSource": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "playerErrorDub": "Không tải được audio lồng tiếng: {detail}",
+  "@playerErrorDub": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "playerErrorQuality": "Không đổi được chất lượng phát: {detail}",
+  "@playerErrorQuality": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "playerErrorSubtitleBridge": "Chưa nối được bộ tải phụ đề.",
+  "playerErrorSubtitleEmpty": "Tệp phụ đề trống hoặc không đọc được.",
+  "playerErrorEpisodeUnavailable": "Tập này không còn khả dụng.",
+  "playerErrorYoutubeInit": "Không khởi tạo được trình phát YouTube.",
+  "playerErrorYoutubeRejected": "YouTube từ chối phát (mã {code}).",
+  "@playerErrorYoutubeRejected": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "playerErrorYoutubeError": "Lỗi phát YouTube: {detail}",
+  "@playerErrorYoutubeError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "playerBrightness": "Độ sáng",
+  "playerVolume": "Âm lượng",
+  "playerPlay": "Phát",
+  "playerPause": "Tạm dừng",
+  "playerPlayPauseTooltip": "Phát/Tạm dừng (K)",
+  "playerMuteTooltip": "Tắt/bật tiếng (M)",
+  "playerSubtitlesOnTooltip": "Tắt phụ đề (C)",
+  "playerSubtitlesOffTooltip": "Bật phụ đề (C)",
+  "playerAutoplayOnTooltip": "Tắt tự động phát",
+  "playerAutoplayOffTooltip": "Bật tự động phát",
+  "playerSkipIntro": "Phần mở đầu",
+  "playerSkipOutro": "Phần kết",
+  "playerSkipPrompt": "Bỏ qua đoạn này?",
+  "playerSkipAction": "Bỏ qua",
+  "playerSkipDismiss": "Đóng",
+  "playerSettingsTooltip": "Cài đặt",
+  "playerEpisodesTooltip": "Danh sách tập",
+  "playerFullscreenTooltip": "Toàn màn hình (F)",
+  "playerExitFullscreenTooltip": "Thoát toàn màn hình (F)",
+  "playerDubOnTooltip": "Tắt lồng tiếng",
+  "playerDubOffTooltip": "Bật lồng tiếng",
+  "playerDubOffsetTooltip": "Chỉnh lệch lồng tiếng",
+  "playerDubActive": "Lồng tiếng",
+  "playerAudioOriginal": "Audio gốc",
+  "playerDubOffsetTitle": "Độ lệch lồng tiếng",
+  "playerDubOffsetHelp": "Dương: audio lồng tiếng trễ hơn video. Lưu riêng cho từng tập.",
+  "playerSettingsTitle": "Cài đặt",
+  "playerQualityTitle": "Chất lượng",
+  "playerSpeedTitle": "Tốc độ phát",
+  "playerSubtitlesTitle": "Phụ đề",
+  "playerAuto": "Tự động",
+  "playerHighest": "Cao nhất",
+  "playerOff": "Tắt",
+  "playerNormalSpeed": "Chuẩn",
+  "playerLoading": "Đang tải…",
+  "playerLoadingSubtitles": "Đang tải phụ đề…",
+  "playerSourceTooltip": "Nguồn phát",
+  "playerSubtitleTrackAuto": "Tự động",
+  "playerSubtitlesOptions": "Tùy chọn",
+  "playerCaptionStyleTitle": "Kiểu phụ đề",
+  "playerCaptionFontSize": "Cỡ chữ",
+  "playerCaptionFontFamily": "Họ phông chữ",
+  "playerCaptionTextColor": "Màu phông chữ",
+  "playerCaptionBackgroundOpacity": "Độ mờ nền",
+  "playerCaptionEdgeStyle": "Kiểu viền ký tự",
+  "playerCaptionFontSans": "Không chân cân đối",
+  "playerCaptionFontSerif": "Có chân",
+  "playerCaptionFontMono": "Không chân đơn cách",
+  "playerCaptionColorWhite": "Trắng",
+  "playerCaptionColorYellow": "Vàng",
+  "playerCaptionColorGreen": "Xanh lục",
+  "playerCaptionColorCyan": "Xanh lơ",
+  "playerCaptionColorBlue": "Màu lam",
+  "playerCaptionColorRed": "Đỏ",
+  "playerCaptionEdgeNone": "Không",
+  "playerCaptionEdgeOutline": "Đường viền",
+  "playerCaptionEdgeShadow": "Bóng đổ",
+  "playerCaptionEdgeRaised": "Tăng",
+  "playerCaptionFontMonoSerif": "Có chân đơn cách",
+  "playerCaptionFontCasual": "Tự nhiên",
+  "playerCaptionFontSmallCaps": "Chữ in nhỏ",
+  "playerCaptionFontOpacity": "Độ mờ phông chữ",
+  "playerCaptionBackgroundColor": "Màu nền",
+  "playerCaptionWindowColor": "Màu cửa sổ",
+  "playerCaptionWindowOpacity": "Độ mờ cửa sổ",
+  "playerCaptionColorMagenta": "Đỏ tía",
+  "playerCaptionColorBlack": "Đen",
+  "playerCaptionEdgeDepressed": "Chìm",
+  "playerCaptionReset": "Đặt lại",
+  "drawerPlaylistProgress": "Danh sách tập · {current}/{total}",
+  "@drawerPlaylistProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "drawerPlaylistTotal": "Danh sách tập · {total} tập",
+  "@drawerPlaylistTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "drawerSourceCount": "{count} nguồn",
+  "@drawerSourceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "externalOnlyTitle": "Nguồn này chỉ phát được trên trình duyệt",
+  "youtubeUnavailableTitle": "Trình phát YouTube chưa sẵn sàng",
+  "youtubeUnavailableMessage": "Thiếu yt-dlp hoặc bản dựng này không có webview. Cài yt-dlp (hoặc đặt ANI_DUB_YTDL) rồi thử lại.",
+  "youtubeOpenOnYoutube": "Mở trên YouTube",
+  "playerCopiedSourceLink": "Đã sao chép liên kết nguồn.",
+  "playerTitleEpisodeCount": "Tập {number}",
+  "@playerTitleEpisodeCount": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
+}

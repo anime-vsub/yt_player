@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: flutter-actions/setup-flutter@v4
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test hook
+      - run: flutter analyze
+      - run: flutter test
+      - run: cargo test --workspace --all-targets
+        working-directory: core
+      - run: dart pub publish --dry-run

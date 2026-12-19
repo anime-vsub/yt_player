@@ -1,0 +1,3 @@
+rust_input: crate
+rust_root: core/yt_player_core/
+dart_output: lib/src/rust

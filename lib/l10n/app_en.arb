@@ -1,0 +1,183 @@
+{
+  "@@locale": "en",
+  "actionRetry": "Try again",
+  "actionBack": "Back",
+  "actionClose": "Close",
+  "actionSave": "Save",
+  "actionCopyLink": "Copy link",
+  "stateErrorTitle": "Could not load data",
+  "stateErrorGeneric": "Something went wrong. Please try again.",
+  "apiErrorNetwork": "No network connection. Check Wi-Fi and try again.",
+  "apiErrorTimeout": "The server took too long to respond. Try again.",
+  "apiErrorRateLimited": "You're going a little fast. Wait a few seconds and try again.",
+  "apiErrorHttp": "The source returned an error. Try again later.",
+  "apiErrorParse": "Could not read the movie data (the source may have changed).",
+  "apiErrorNoStream": "This episode has no playable source yet.",
+  "apiErrorUnsupported": "The source does not support this feature.",
+  "apiErrorNotFound": "This content is no longer on the source.",
+  "apiErrorInternal": "Something went wrong inside the app. Please try again.",
+  "apiErrorUnknownSource": "Source \"{id}\" was not found.",
+  "@apiErrorUnknownSource": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "apiErrorMissingHelper": "YouTube playback needs yt-dlp. Install it with \"pip install -U yt-dlp\" or set ANI_DUB_YTDL to the executable.",
+  "apiErrorUnknown": "Something went wrong. Please try again.",
+  "playerErrorYoutubeBridge": "The YouTube stream extractor is not connected.",
+  "playerErrorOpenSource": "Could not open the stream: {detail}",
+  "@playerErrorOpenSource": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "playerErrorDub": "Could not load dub audio: {detail}",
+  "@playerErrorDub": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "playerErrorQuality": "Could not switch playback quality: {detail}",
+  "@playerErrorQuality": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "playerErrorSubtitleBridge": "The subtitle downloader is not connected.",
+  "playerErrorSubtitleEmpty": "The subtitle file is empty or could not be read.",
+  "playerErrorEpisodeUnavailable": "This episode is no longer available.",
+  "playerErrorYoutubeInit": "Could not start the YouTube player.",
+  "playerErrorYoutubeRejected": "YouTube refused to play (code {code}).",
+  "@playerErrorYoutubeRejected": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "playerErrorYoutubeError": "YouTube playback error: {detail}",
+  "@playerErrorYoutubeError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "playerBrightness": "Brightness",
+  "playerVolume": "Volume",
+  "playerPlay": "Play",
+  "playerPause": "Pause",
+  "playerPlayPauseTooltip": "Play/Pause (K)",
+  "playerMuteTooltip": "Mute/Unmute (M)",
+  "playerSubtitlesOnTooltip": "Turn subtitles off (C)",
+  "playerSubtitlesOffTooltip": "Turn subtitles on (C)",
+  "playerAutoplayOnTooltip": "Turn autoplay off",
+  "playerAutoplayOffTooltip": "Turn autoplay on",
+  "playerSkipIntro": "Intro",
+  "playerSkipOutro": "Outro",
+  "playerSkipPrompt": "Skip this part?",
+  "playerSkipAction": "Skip",
+  "playerSkipDismiss": "Dismiss",
+  "playerSettingsTooltip": "Settings",
+  "playerEpisodesTooltip": "Episodes",
+  "playerFullscreenTooltip": "Fullscreen (F)",
+  "playerExitFullscreenTooltip": "Exit fullscreen (F)",
+  "playerDubOnTooltip": "Turn dub off",
+  "playerDubOffTooltip": "Turn dub on",
+  "playerDubOffsetTooltip": "Adjust dub offset",
+  "playerDubActive": "Dub",
+  "playerAudioOriginal": "Original audio",
+  "playerDubOffsetTitle": "Dub offset",
+  "playerDubOffsetHelp": "Positive: dub audio lags behind the video. Saved per episode.",
+  "playerSettingsTitle": "Settings",
+  "playerQualityTitle": "Quality",
+  "playerSpeedTitle": "Playback speed",
+  "playerSubtitlesTitle": "Subtitles",
+  "playerAuto": "Auto",
+  "playerHighest": "Highest",
+  "playerOff": "Off",
+  "playerNormalSpeed": "Normal",
+  "playerLoading": "Loading…",
+  "playerLoadingSubtitles": "Loading subtitles…",
+  "playerSourceTooltip": "Video source",
+  "playerSubtitleTrackAuto": "Auto",
+  "playerSubtitlesOptions": "Options",
+  "playerCaptionStyleTitle": "Subtitle style",
+  "playerCaptionFontSize": "Font size",
+  "playerCaptionFontFamily": "Font family",
+  "playerCaptionTextColor": "Font color",
+  "playerCaptionBackgroundOpacity": "Background opacity",
+  "playerCaptionEdgeStyle": "Character edge style",
+  "playerCaptionFontSans": "Proportional sans-serif",
+  "playerCaptionFontSerif": "Serif",
+  "playerCaptionFontMono": "Monospaced sans-serif",
+  "playerCaptionColorWhite": "White",
+  "playerCaptionColorYellow": "Yellow",
+  "playerCaptionColorGreen": "Green",
+  "playerCaptionColorCyan": "Cyan",
+  "playerCaptionColorBlue": "Blue",
+  "playerCaptionColorRed": "Red",
+  "playerCaptionEdgeNone": "None",
+  "playerCaptionEdgeOutline": "Outline",
+  "playerCaptionEdgeShadow": "Drop shadow",
+  "playerCaptionEdgeRaised": "Raised",
+  "playerCaptionFontMonoSerif": "Monospaced serif",
+  "playerCaptionFontCasual": "Casual",
+  "playerCaptionFontSmallCaps": "Small capitals",
+  "playerCaptionFontOpacity": "Font opacity",
+  "playerCaptionBackgroundColor": "Background color",
+  "playerCaptionWindowColor": "Window color",
+  "playerCaptionWindowOpacity": "Window opacity",
+  "playerCaptionColorMagenta": "Magenta",
+  "playerCaptionColorBlack": "Black",
+  "playerCaptionEdgeDepressed": "Depressed",
+  "playerCaptionReset": "Reset",
+  "drawerPlaylistProgress": "Episodes · {current}/{total}",
+  "@drawerPlaylistProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "drawerPlaylistTotal": "Episodes · {total, plural, =1{1 episode} other{{total} episodes}}",
+  "@drawerPlaylistTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "drawerSourceCount": "{count, plural, =1{1 source} other{{count} sources}}",
+  "@drawerSourceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "externalOnlyTitle": "This source only plays in a browser",
+  "youtubeUnavailableTitle": "YouTube player is not ready",
+  "youtubeUnavailableMessage": "yt-dlp is missing or this build has no webview. Install yt-dlp (or set ANI_DUB_YTDL) and try again.",
+  "youtubeOpenOnYoutube": "Open on YouTube",
+  "playerCopiedSourceLink": "Source link copied.",
+  "playerTitleEpisodeCount": "Episode {number}",
+  "@playerTitleEpisodeCount": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
+}
