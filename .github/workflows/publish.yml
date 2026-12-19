@@ -19,7 +19,7 @@ jobs:
       - name: Skip versions already on pub.dev
         id: version
         run: |
-          version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d \"' \")"
+          version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
           if curl -fsS "https://pub.dev/api/packages/yt_player_kit/versions/${version}" >/dev/null; then
             echo "yt_player_kit ${version} is already published on pub.dev"
             echo "should_publish=false" >> "$GITHUB_OUTPUT"
