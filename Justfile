@@ -1,4 +1,4 @@
-# Tasks for the standalone yt_player Flutter package.
+# Tasks for the standalone yt_player_kit Flutter package.
 
 set shell := ["bash", "-uc"]
 
@@ -48,7 +48,7 @@ frb-gen:
 
 # Everything CI runs.
 check: format-check lint test core-test core-check
-    @echo "yt_player checks passed"
+    @echo "yt_player_kit checks passed"
 
 # Regenerate the README/pub.dev screenshots from the rendered player UI.
 screenshots:

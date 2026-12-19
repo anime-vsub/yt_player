@@ -4,7 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:yt_player/yt_player.dart';
+import 'package:yt_player_kit/yt_player_kit.dart';
 
 PlayerMediaDetail _detail() => const PlayerMediaDetail(
   card: PlayerMediaCard(

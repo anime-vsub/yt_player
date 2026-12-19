@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-- Initial standalone release.
+- Initial standalone release (published on pub.dev as `yt_player_kit`).
 - Cross-platform native HLS/MP4 playback through `media_kit`, with YouTube
   IFrame playback on Android/iOS/macOS.
 - Customizable YouTube-style overlay: theme tokens, caption styles, progress

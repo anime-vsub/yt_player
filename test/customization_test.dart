@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yt_player/yt_player.dart';
-import 'package:yt_player/src/core/player_l10n.dart';
+import 'package:yt_player_kit/yt_player_kit.dart';
+import 'package:yt_player_kit/src/core/player_l10n.dart';
 
 class _Failure implements PlayerErrorLike {
   const _Failure({required this.code, required this.retryable});

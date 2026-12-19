@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:yt_player/yt_player.dart';
+import 'package:yt_player_kit/yt_player_kit.dart';
 
 void main() {
   test('caption style round-trips through preferences', () async {

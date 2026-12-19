@@ -1,14 +1,14 @@
-# yt_player
+# yt_player_kit
 
 [![CI](https://github.com/anime-vsub/yt_player/actions/workflows/ci.yml/badge.svg)](https://github.com/anime-vsub/yt_player/actions/workflows/ci.yml)
-[![pub.dev](https://img.shields.io/pub/v/yt_player.svg)](https://pub.dev/packages/yt_player)
+[![pub.dev](https://img.shields.io/pub/v/yt_player_kit.svg)](https://pub.dev/packages/yt_player_kit)
 
 Cross-platform Flutter video player package. It plays arbitrary HLS/MP4
 sources with native `media_kit` on every platform, plays YouTube watch URLs
 through the host-provided resolver on desktop or a WebView IFrame on
 mobile/macOS, and exposes a configurable YouTube-style control overlay.
 
-The package is independent of Riverpod and any host application theme. It
+The package is published on pub.dev as `yt_player_kit` (repository: `anime-vsub/yt_player`). It is independent of Riverpod and any host application theme. It
 ships generated ARB localizations (`YtPlayerLocalizations`, English/Vietnamese)
 and a small Rust core that only performs ambient-light frame analysis. Media
 resolution and subtitle downloading are injected by the host app through
@@ -28,14 +28,14 @@ resolution and subtitle downloading are injected by the host app through
 
 ```yaml
 dependencies:
-  yt_player: ^0.1.0
+  yt_player_kit: ^0.1.0
 ```
 
 During local development, a path dependency also works:
 
 ```yaml
 dependencies:
-  yt_player:
+  yt_player_kit:
     path: packages/yt_player
 ```
 
@@ -60,7 +60,7 @@ supportedLocales: AppLocalizations.supportedLocales,
 Build a `PlayerMediaDetail` and show `PlayerScreen`:
 
 ```dart
-import 'package:yt_player/yt_player.dart';
+import 'package:yt_player_kit/yt_player_kit.dart';
 
 PlayerScreen(
   detail: PlayerMediaDetail(

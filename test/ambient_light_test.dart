@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:yt_player/yt_player.dart';
+import 'package:yt_player_kit/yt_player_kit.dart';
 
 const _firstValues = [0x102030, 0x405060, 0x708090, 0x112233, 0x445566];
 

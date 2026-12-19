@@ -20,8 +20,8 @@ jobs:
         id: version
         run: |
           version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d \"' \")"
-          if curl -fsS "https://pub.dev/api/packages/yt_player/versions/${version}" >/dev/null; then
-            echo "yt_player ${version} is already published on pub.dev"
+          if curl -fsS "https://pub.dev/api/packages/yt_player_kit/versions/${version}" >/dev/null; then
+            echo "yt_player_kit ${version} is already published on pub.dev"
             echo "should_publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "should_publish=true" >> "$GITHUB_OUTPUT"

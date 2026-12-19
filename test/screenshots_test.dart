@@ -10,7 +10,7 @@ import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:yt_player/yt_player.dart';
+import 'package:yt_player_kit/yt_player_kit.dart';
 
 bool get _generateScreenshots =>
     Platform.environment['YT_PLAYER_SCREENSHOTS'] == '1';

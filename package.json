@@ -1,7 +1,7 @@
 {
-  "name": "yt_player",
+  "name": "yt_player_kit",
   "private": true,
-  "description": "Release automation for the yt_player Flutter package.",
+  "description": "Release automation for the yt_player_kit Flutter package.",
   "repository": {
     "type": "git",
     "url": "https://github.com/anime-vsub/yt_player.git"
