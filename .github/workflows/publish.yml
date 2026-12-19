@@ -4,9 +4,32 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      should_publish: ${{ steps.version.outputs.should_publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip versions already on pub.dev
+        id: version
+        run: |
+          version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d \"' \")"
+          if curl -fsS "https://pub.dev/api/packages/yt_player/versions/${version}" >/dev/null; then
+            echo "yt_player ${version} is already published on pub.dev"
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
+    needs: check
+    if: needs.check.outputs.should_publish == 'true'
     permissions:
       id-token: write # Required for OIDC authentication with pub.dev
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1

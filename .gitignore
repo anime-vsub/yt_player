@@ -3,3 +3,5 @@ build/
 pubspec.lock
 core/target/
 coverage/
+node_modules/
+.released-version

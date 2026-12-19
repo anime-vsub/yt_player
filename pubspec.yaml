@@ -1,14 +1,24 @@
 name: yt_player
 description: "Cross-platform Flutter video player with native media_kit playback, YouTube bridge, ambient lighting and customizable overlay."
 version: 0.1.0
-homepage: https://github.com/yuuki-kagura/yt_player
-repository: https://github.com/yuuki-kagura/yt_player
-issue_tracker: https://github.com/yuuki-kagura/yt_player/issues
+homepage: https://github.com/anime-vsub/yt_player
+repository: https://github.com/anime-vsub/yt_player
+issue_tracker: https://github.com/anime-vsub/yt_player/issues
 topics:
   - video
   - player
   - media-kit
   - youtube
+
+screenshots:
+  - description: Desktop player overlay with captions, heatmap timeline and skip-intro prompt.
+    path: screenshots/desktop_player.png
+  - description: Desktop settings panel for quality, playback speed, subtitles and caption styling.
+    path: screenshots/desktop_settings.png
+  - description: Compact mobile player layout with captions and touch controls.
+    path: screenshots/mobile_player.png
+  - description: Mobile bottom-sheet settings and caption appearance controls.
+    path: screenshots/mobile_settings.png
 
 environment:
   sdk: ^3.14.3

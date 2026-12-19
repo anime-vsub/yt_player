@@ -50,6 +50,10 @@ frb-gen:
 check: format-check lint test core-test core-check
     @echo "yt_player checks passed"
 
+# Regenerate the README/pub.dev screenshots from the rendered player UI.
+screenshots:
+    YT_PLAYER_SCREENSHOTS=1 flutter test test/screenshots_test.dart
+
 # Validate the package archive before publishing.
 dry-run: deps
     dart pub publish --dry-run

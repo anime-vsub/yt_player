@@ -1,6 +1,7 @@
 # yt_player
 
-[![CI](https://github.com/yuuki-kagura/yt_player/actions/workflows/ci.yml/badge.svg)](https://github.com/yuuki-kagura/yt_player/actions/workflows/ci.yml)
+[![CI](https://github.com/anime-vsub/yt_player/actions/workflows/ci.yml/badge.svg)](https://github.com/anime-vsub/yt_player/actions/workflows/ci.yml)
+[![pub.dev](https://img.shields.io/pub/v/yt_player.svg)](https://pub.dev/packages/yt_player)
 
 Cross-platform Flutter video player package. It plays arbitrary HLS/MP4
 sources with native `media_kit` on every platform, plays YouTube watch URLs
@@ -12,6 +13,16 @@ ships generated ARB localizations (`YtPlayerLocalizations`, English/Vietnamese)
 and a small Rust core that only performs ambient-light frame analysis. Media
 resolution and subtitle downloading are injected by the host app through
 `PlayerServices`; the package does not bundle a media resolver.
+
+## Screenshots
+
+| Desktop player | Desktop settings |
+| --- | --- |
+| ![Desktop player overlay](screenshots/desktop_player.png) | ![Desktop settings panel](screenshots/desktop_settings.png) |
+
+| Mobile player | Mobile settings |
+| --- | --- |
+| ![Mobile player overlay](screenshots/mobile_player.png) | ![Mobile settings sheet](screenshots/mobile_settings.png) |
 
 ## Installation
 
@@ -161,18 +172,25 @@ Run checks locally:
 just check
 ```
 
-## Publishing
+## Releases and publishing
 
-Version tags (`v0.1.0`, `v0.2.0`, …) trigger
-`.github/workflows/publish.yml`, which validates the package and publishes it
-through pub.dev automated publishing (GitHub Actions OIDC). Before the first
-release:
+Releases are automated with [semantic-release](https://semantic-release.gitbook.io/):
 
-1. Publish `0.1.0` manually with `dart pub publish` after signing in with
-   `dart pub login`.
-2. On pub.dev, open the package Admin tab and enable automated publishing for
-   `yuuki-kagura/yt_player` with tag pattern `v{{version}}`.
-3. Push a matching tag to release later versions.
+- `.github/workflows/release.yml` runs on every push to `main`. After tests
+  pass, semantic-release derives the next version from conventional commit
+  messages, updates `pubspec.yaml` and `CHANGELOG.md`, commits the release,
+  creates the `v<version>` tag and publishes the GitHub release.
+- The release workflow then dispatches `.github/workflows/publish.yml` on the
+  new tag. That workflow uses pub.dev automated publishing through GitHub
+  Actions OIDC. Versions already present on pub.dev are skipped.
+- `.github/workflows/publish.yml` also accepts a manual `workflow_dispatch` on
+  a version tag.
+
+Commit messages use [Conventional Commits](https://www.conventionalcommits.org/)
+(`feat:` bumps minor, `fix:` bumps patch, `feat!:`/`BREAKING CHANGE:` bumps
+major). The initial `0.1.0` release was published manually; on pub.dev, enable
+GitHub Actions automated publishing for `anime-vsub/yt_player` with tag pattern
+`v{{version}}` before relying on the automated publish workflow.
 
 ## Localization
 
