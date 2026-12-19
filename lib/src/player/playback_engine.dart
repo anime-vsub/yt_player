@@ -129,10 +129,9 @@ class DubSyncEngine {
     this.duckVolume = 0.15,
     // Named parameters cannot start with `_`, so the fields are assigned in the
     // initializer list and the lint cannot see it.
-  })  : _video = video, // ignore: prefer_initializing_formals
-        _audio = audio, // ignore: prefer_initializing_formals
-        _offsetMs = offsetMs; // ignore: prefer_initializing_formals
-
+  }) : _video = video, // ignore: prefer_initializing_formals
+       _audio = audio, // ignore: prefer_initializing_formals
+       _offsetMs = offsetMs; // ignore: prefer_initializing_formals
 
   final MediaClock _video;
   final MediaClock _audio;

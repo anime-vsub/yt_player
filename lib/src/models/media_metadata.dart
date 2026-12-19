@@ -140,11 +140,7 @@ class Storyboard {
 /// One chapter marker reported by the uploader.
 @immutable
 class Chapter {
-  const Chapter({
-    required this.startMs,
-    this.endMs,
-    required this.title,
-  });
+  const Chapter({required this.startMs, this.endMs, required this.title});
 
   final int startMs;
   final int? endMs;

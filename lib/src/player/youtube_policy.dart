@@ -59,7 +59,10 @@ abstract final class YoutubeEmbedPolicy {
       'fs': '0',
       if (muted) 'mute': '1',
     };
-    return Uri.https('www.youtube-nocookie.com', '/embed/$videoId', query)
-        .toString();
+    return Uri.https(
+      'www.youtube-nocookie.com',
+      '/embed/$videoId',
+      query,
+    ).toString();
   }
 }

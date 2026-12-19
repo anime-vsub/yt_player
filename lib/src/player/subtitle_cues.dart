@@ -62,7 +62,8 @@ List<SubtitleCue> parseSubtitleCues(String source) {
     if (cues.isNotEmpty) {
       final previous = cues.last;
       final previousShown = previous.text.split('\n');
-      final adjacent = start - previous.end <= const Duration(milliseconds: 120);
+      final adjacent =
+          start - previous.end <= const Duration(milliseconds: 120);
       if (adjacent) {
         if (_hasPrefix(rawLines, previousRawLines)) {
           final remainder = rawLines.sublist(previousRawLines.length);
@@ -74,13 +75,7 @@ List<SubtitleCue> parseSubtitleCues(String source) {
       }
     }
 
-    cues.add(
-      SubtitleCue(
-        start: start,
-        end: end,
-        text: textLines.join('\n'),
-      ),
-    );
+    cues.add(SubtitleCue(start: start, end: end, text: textLines.join('\n')));
     previousRawLines = rawLines;
   }
 

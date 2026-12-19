@@ -1621,7 +1621,9 @@ class _GlassIconButton extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 40, height: 40),
       style: IconButton.styleFrom(
-        backgroundColor: plain ? Colors.transparent : context.playerTheme.glassTint,
+        backgroundColor: plain
+            ? Colors.transparent
+            : context.playerTheme.glassTint,
         foregroundColor: Colors.white,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         padding: EdgeInsets.zero,
@@ -1886,7 +1888,9 @@ class _SkipPrompt extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 color: context.playerTheme.glassTint,
-                borderRadius: BorderRadius.circular(context.playerTheme.pillRadius),
+                borderRadius: BorderRadius.circular(
+                  context.playerTheme.pillRadius,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -2749,8 +2753,7 @@ class _SeekBarState extends State<_SeekBar> {
                       Positioned(
                         left:
                             width *
-                                (chapter.startMs /
-                                    duration.inMilliseconds) -
+                                (chapter.startMs / duration.inMilliseconds) -
                             1,
                         top: trackTop - 1,
                         child: Container(
@@ -3483,14 +3486,15 @@ class _SettingsPanel extends StatelessWidget {
     return '${text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '')}×';
   }
 
-  String _fontLabel(YtPlayerLocalizations l10n, CaptionFont font) => switch (font) {
-    CaptionFont.sans => l10n.playerCaptionFontSans,
-    CaptionFont.monoSerif => l10n.playerCaptionFontMonoSerif,
-    CaptionFont.serif => l10n.playerCaptionFontSerif,
-    CaptionFont.monoSans => l10n.playerCaptionFontMono,
-    CaptionFont.casual => l10n.playerCaptionFontCasual,
-    CaptionFont.smallCaps => l10n.playerCaptionFontSmallCaps,
-  };
+  String _fontLabel(YtPlayerLocalizations l10n, CaptionFont font) =>
+      switch (font) {
+        CaptionFont.sans => l10n.playerCaptionFontSans,
+        CaptionFont.monoSerif => l10n.playerCaptionFontMonoSerif,
+        CaptionFont.serif => l10n.playerCaptionFontSerif,
+        CaptionFont.monoSans => l10n.playerCaptionFontMono,
+        CaptionFont.casual => l10n.playerCaptionFontCasual,
+        CaptionFont.smallCaps => l10n.playerCaptionFontSmallCaps,
+      };
 
   String _colorLabel(YtPlayerLocalizations l10n, int value) => switch (value) {
     0xFFFFFF00 || 0xFFFFEB3B => l10n.playerCaptionColorYellow,
@@ -3503,13 +3507,14 @@ class _SettingsPanel extends StatelessWidget {
     _ => l10n.playerCaptionColorWhite,
   };
 
-  String _edgeLabel(YtPlayerLocalizations l10n, CaptionEdge edge) => switch (edge) {
-    CaptionEdge.none => l10n.playerCaptionEdgeNone,
-    CaptionEdge.dropShadow => l10n.playerCaptionEdgeShadow,
-    CaptionEdge.raised => l10n.playerCaptionEdgeRaised,
-    CaptionEdge.depressed => l10n.playerCaptionEdgeDepressed,
-    CaptionEdge.outline => l10n.playerCaptionEdgeOutline,
-  };
+  String _edgeLabel(YtPlayerLocalizations l10n, CaptionEdge edge) =>
+      switch (edge) {
+        CaptionEdge.none => l10n.playerCaptionEdgeNone,
+        CaptionEdge.dropShadow => l10n.playerCaptionEdgeShadow,
+        CaptionEdge.raised => l10n.playerCaptionEdgeRaised,
+        CaptionEdge.depressed => l10n.playerCaptionEdgeDepressed,
+        CaptionEdge.outline => l10n.playerCaptionEdgeOutline,
+      };
 
   Widget _pageTransition(Widget child, Animation<double> animation) {
     final curved = CurvedAnimation(
@@ -3638,7 +3643,10 @@ class _SettingsPanel extends StatelessWidget {
               sigmaY: isSheet ? 20 : 24,
               tileMode: TileMode.decal,
             ),
-            child: ColoredBox(color: context.playerTheme.frostMenuTint, child: content),
+            child: ColoredBox(
+              color: context.playerTheme.frostMenuTint,
+              child: content,
+            ),
           ),
         ),
       ),
@@ -4239,7 +4247,9 @@ class _MenuRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: Material(
-        color: checked ? context.playerTheme.tonalBackground : Colors.transparent,
+        color: checked
+            ? context.playerTheme.tonalBackground
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

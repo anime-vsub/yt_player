@@ -41,8 +41,10 @@ String? sizedPoster(String? url, {int width = 400}) {
   if (segments.isEmpty) return url;
   final last = segments.last;
   if (!last.contains('=')) return url;
-  segments[segments.length - 1] =
-      last.replaceAll(RegExp(r'=s\d+(-c)?$|=w\d+(-h\d+)?(-c)?$'), '');
+  segments[segments.length - 1] = last.replaceAll(
+    RegExp(r'=s\d+(-c)?$|=w\d+(-h\d+)?(-c)?$'),
+    '',
+  );
   final rebuilt = parsed.replace(pathSegments: [...segments, 'w$width']);
   return rebuilt.toString();
 }

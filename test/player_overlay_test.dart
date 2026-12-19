@@ -883,16 +883,8 @@ void main() {
         duration: const Duration(minutes: 10),
         position: const Duration(minutes: 2),
         heatmap: [
-          HeatmapPoint(
-            startMs: 0,
-            endMs: 120000,
-            value: 0.4,
-          ),
-          HeatmapPoint(
-            startMs: 120000,
-            endMs: 240000,
-            value: 1.0,
-          ),
+          HeatmapPoint(startMs: 0, endMs: 120000, value: 0.4),
+          HeatmapPoint(startMs: 120000, endMs: 240000, value: 1.0),
         ],
       );
       await tester.pumpWidget(_host(state: state));

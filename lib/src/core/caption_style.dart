@@ -213,4 +213,3 @@ class CaptionStyleStore extends ChangeNotifier {
     await _prefs?.setString(_key, jsonEncode(style.toJson()));
   }
 }
-

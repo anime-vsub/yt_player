@@ -25,7 +25,9 @@ class PlayerErrorView extends StatelessWidget {
     final strings = context.playerL10n;
     final raw = error.toString();
     final message = raw.isEmpty ? strings.stateErrorGeneric : raw;
-    final code = error is PlayerErrorLike ? (error as PlayerErrorLike).code : '';
+    final code = error is PlayerErrorLike
+        ? (error as PlayerErrorLike).code
+        : '';
     final retryable = error is PlayerErrorLike
         ? (error as PlayerErrorLike).retryable
         : true;
@@ -56,10 +58,7 @@ class PlayerErrorView extends StatelessWidget {
               ),
             ),
             if (retryable && onRetry != null)
-              TextButton(
-                onPressed: onRetry,
-                child: Text(strings.actionRetry),
-              ),
+              TextButton(onPressed: onRetry, child: Text(strings.actionRetry)),
           ],
         ),
       );

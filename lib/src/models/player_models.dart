@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart' show immutable;
 
-import 'media_metadata.dart' show Chapter, HeatmapPoint, Storyboard, SubtitleTrack;
+import 'media_metadata.dart'
+    show Chapter, HeatmapPoint, Storyboard, SubtitleTrack;
 
 /// How a [PlayerSource] must be played.
 enum PlayerSourceKind {
@@ -52,16 +53,21 @@ class PlayerDubTrack {
   final String? mime;
   final bool muteVideo;
 
-  PlayerDubTrack copyWith({String? url, int? offsetMs, String? mime, bool? muteVideo}) =>
-      PlayerDubTrack(
-        url: url ?? this.url,
-        offsetMs: offsetMs ?? this.offsetMs,
-        mime: mime ?? this.mime,
-        muteVideo: muteVideo ?? this.muteVideo,
-      );
+  PlayerDubTrack copyWith({
+    String? url,
+    int? offsetMs,
+    String? mime,
+    bool? muteVideo,
+  }) => PlayerDubTrack(
+    url: url ?? this.url,
+    offsetMs: offsetMs ?? this.offsetMs,
+    mime: mime ?? this.mime,
+    muteVideo: muteVideo ?? this.muteVideo,
+  );
 
   @override
-  int get hashCode => url.hashCode ^ offsetMs.hashCode ^ mime.hashCode ^ muteVideo.hashCode;
+  int get hashCode =>
+      url.hashCode ^ offsetMs.hashCode ^ mime.hashCode ^ muteVideo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -257,15 +263,10 @@ class PlayerSource {
     final id = uri == null
         ? null
         : (host.contains('youtu.be')
-            ? uri.pathSegments.where((s) => s.isNotEmpty).firstOrNull
-            : uri.queryParameters['v']);
+              ? uri.pathSegments.where((s) => s.isNotEmpty).firstOrNull
+              : uri.queryParameters['v']);
     if (id != null && id.isNotEmpty) {
-      return PlayerSource.youtube(
-        id,
-        url: url,
-        dub: dub,
-        hint: hint,
-      );
+      return PlayerSource.youtube(id, url: url, dub: dub, hint: hint);
     }
     if (path.endsWith('.m3u8') || url.toLowerCase().contains('.m3u8')) {
       return PlayerSource.hls(
@@ -410,7 +411,8 @@ class PlayerEpisode {
   final List<PlayerSource> sources;
 
   @override
-  int get hashCode => index.hashCode ^ label.hashCode ^ title.hashCode ^ sources.hashCode;
+  int get hashCode =>
+      index.hashCode ^ label.hashCode ^ title.hashCode ^ sources.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -426,7 +428,11 @@ class PlayerEpisode {
 /// One server/dub group of episodes.
 @immutable
 class PlayerGroup {
-  const PlayerGroup({required this.label, this.provider, required this.episodes});
+  const PlayerGroup({
+    required this.label,
+    this.provider,
+    required this.episodes,
+  });
 
   final String label;
   final String? provider;
@@ -476,8 +482,7 @@ class PlayerMediaCard {
   final List<String> badges;
   final int? year;
 
-  String get displayTitle =>
-      (titleVn?.isNotEmpty ?? false) ? titleVn! : title;
+  String get displayTitle => (titleVn?.isNotEmpty ?? false) ? titleVn! : title;
 
   @override
   int get hashCode =>
@@ -560,10 +565,9 @@ class PlayerMediaDetail {
   /// Next playable episode after [episodeIndex] within the same group.
   PlayerEpisode? nextEpisode(int groupIndex, int episodeIndex) {
     if (groupIndex < 0 || groupIndex >= groups.length) return null;
-    final episodes = groups[groupIndex].episodes
-        .where((e) => e.sources.isNotEmpty)
-        .toList()
-      ..sort((a, b) => a.index.compareTo(b.index));
+    final episodes =
+        groups[groupIndex].episodes.where((e) => e.sources.isNotEmpty).toList()
+          ..sort((a, b) => a.index.compareTo(b.index));
     for (final episode in episodes) {
       if (episode.index > episodeIndex) return episode;
     }

@@ -115,7 +115,8 @@ class PlayerScreenState extends State<PlayerScreen>
   YtPlayerLocalizations _l10n = lookupYtPlayerLocalizations(const Locale('en'));
   double _videoZoom = kMinPlayerZoom;
 
-  PlayerEpisode? get _episode => widget.detail.episodeAt(_groupIndex, _episodeIndex);
+  PlayerEpisode? get _episode =>
+      widget.detail.episodeAt(_groupIndex, _episodeIndex);
 
   @override
   void initState() {
@@ -134,7 +135,8 @@ class PlayerScreenState extends State<PlayerScreen>
     _ambient =
         widget.ambient ??
         AmbientLightController(
-          analyzer: _services.ambientAnalyzer ??
+          analyzer:
+              _services.ambientAnalyzer ??
               (rgba, width, height) async => const <int>[],
           frameEncoder: _services.ambientFrameEncoder,
         );
@@ -381,11 +383,7 @@ class PlayerScreenState extends State<PlayerScreen>
   Future<void> _saveOffset(int offsetMs) async {
     final episode = _episode;
     if (episode == null) return;
-    await _progress.saveOffset(
-      widget.detail.card.id,
-      episode.index,
-      offsetMs,
-    );
+    await _progress.saveOffset(widget.detail.card.id, episode.index, offsetMs);
     await _controller.setDubOffset(offsetMs);
   }
 
@@ -516,105 +514,108 @@ class PlayerScreenState extends State<PlayerScreen>
           child: PlayerConfigScope(
             theme: widget.theme ?? context.playerTheme,
             child: Material(
-            color: Colors.black,
-            child: CallbackShortcuts(
-              bindings: _shortcuts(),
-              child: Focus(
-                autofocus: true,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    _Stage(
-                      controller: _controller,
-                      state: state,
-                      episode: episode,
-                      videoZoom: _videoZoom,
-                      onRetry: _controller.retry,
-                      onOpenExternal: () => _openExternal(source?.url),
-                    ),
-                    if (errorText != null)
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final compactStage = constraints.maxHeight < 320;
-                          void retry() => _loadCurrent(
-                            startAtMs:
-                                _controller.state.position.inMilliseconds,
-                          );
-                          if (compactStage) {
-                            return Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: SingleChildScrollView(
-                                  child: PlayerErrorView(
-                                    error: errorText,
-                                    compact: true,
-                                    onRetry: retry,
+              color: Colors.black,
+              child: CallbackShortcuts(
+                bindings: _shortcuts(),
+                child: Focus(
+                  autofocus: true,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _Stage(
+                        controller: _controller,
+                        state: state,
+                        episode: episode,
+                        videoZoom: _videoZoom,
+                        onRetry: _controller.retry,
+                        onOpenExternal: () => _openExternal(source?.url),
+                      ),
+                      if (errorText != null)
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final compactStage = constraints.maxHeight < 320;
+                            void retry() => _loadCurrent(
+                              startAtMs:
+                                  _controller.state.position.inMilliseconds,
+                            );
+                            if (compactStage) {
+                              return Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: SingleChildScrollView(
+                                    child: PlayerErrorView(
+                                      error: errorText,
+                                      compact: true,
+                                      onRetry: retry,
+                                    ),
                                   ),
                                 ),
+                              );
+                            }
+                            return Center(
+                              child: PlayerErrorView(
+                                error: errorText,
+                                onRetry: retry,
                               ),
                             );
+                          },
+                        ),
+                      PlayerOverlay(
+                        detail: widget.detail,
+                        groupIndex: _groupIndex,
+                        episodeIndex: _episodeIndex,
+                        state: state,
+                        selectedSourceUrl: _controller.source?.url,
+                        drawerOpen: _drawerOpen,
+                        showBackButton: !fullscreen,
+                        onToggleDrawer: () =>
+                            setState(() => _drawerOpen = !_drawerOpen),
+                        onTogglePlay: _controller.togglePlay,
+                        onSeek: _controller.seek,
+                        onSeekBy: _controller.seekBy,
+                        onSetVolume: _controller.setVolume,
+                        onSetRate: _controller.setRate,
+                        onOffsetChanged: _saveOffset,
+                        onToggleDub: _controller.toggleDub,
+                        onSelectQuality: _controller.setQuality,
+                        onSelectSubtitle: _controller.setSubtitle,
+                        onToggleSubtitles: _controller.toggleSubtitles,
+                        autoplayEnabled: _autoplayEnabled,
+                        onToggleAutoplay: _toggleAutoplay,
+                        onSelectEpisode: (episode, group) =>
+                            _selectEpisode(episode, groupIndex: group),
+                        onSelectSource: _switchSource,
+                        onBack: () {
+                          if (widget.embedded && fullscreen) {
+                            _toggleFullscreen();
+                          } else {
+                            Navigator.of(context).maybePop();
                           }
-                          return Center(
-                            child: PlayerErrorView(error: errorText, onRetry: retry),
-                          );
+                        },
+                        isFullscreen: _fullscreen,
+                        onToggleFullscreen: _toggleFullscreen,
+                        captionStyles: _captionStyles,
+                        videoZoom: _videoZoom,
+                        onVideoZoomChanged: _setVideoZoom,
+                      ),
+                      _EpisodeDrawer(
+                        open: _drawerOpen,
+                        detail: widget.detail,
+                        groupIndex: _groupIndex,
+                        episodeIndex: _episodeIndex,
+                        watchedThrough: watchedThrough,
+                        onClose: () => setState(() => _drawerOpen = false),
+                        onSelect: (episode, group) {
+                          setState(() => _drawerOpen = false);
+                          _selectEpisode(episode, groupIndex: group);
                         },
                       ),
-                    PlayerOverlay(
-                      detail: widget.detail,
-                      groupIndex: _groupIndex,
-                      episodeIndex: _episodeIndex,
-                      state: state,
-                      selectedSourceUrl: _controller.source?.url,
-                      drawerOpen: _drawerOpen,
-                      showBackButton: !fullscreen,
-                      onToggleDrawer: () =>
-                          setState(() => _drawerOpen = !_drawerOpen),
-                      onTogglePlay: _controller.togglePlay,
-                      onSeek: _controller.seek,
-                      onSeekBy: _controller.seekBy,
-                      onSetVolume: _controller.setVolume,
-                      onSetRate: _controller.setRate,
-                      onOffsetChanged: _saveOffset,
-                      onToggleDub: _controller.toggleDub,
-                      onSelectQuality: _controller.setQuality,
-                      onSelectSubtitle: _controller.setSubtitle,
-                      onToggleSubtitles: _controller.toggleSubtitles,
-                      autoplayEnabled: _autoplayEnabled,
-                      onToggleAutoplay: _toggleAutoplay,
-                      onSelectEpisode: (episode, group) =>
-                          _selectEpisode(episode, groupIndex: group),
-                      onSelectSource: _switchSource,
-                      onBack: () {
-                        if (widget.embedded && fullscreen) {
-                          _toggleFullscreen();
-                        } else {
-                          Navigator.of(context).maybePop();
-                        }
-                      },
-                      isFullscreen: _fullscreen,
-                      onToggleFullscreen: _toggleFullscreen,
-                      captionStyles: _captionStyles,
-                      videoZoom: _videoZoom,
-                      onVideoZoomChanged: _setVideoZoom,
-                    ),
-                    _EpisodeDrawer(
-                      open: _drawerOpen,
-                      detail: widget.detail,
-                      groupIndex: _groupIndex,
-                      episodeIndex: _episodeIndex,
-                      watchedThrough: watchedThrough,
-                      onClose: () => setState(() => _drawerOpen = false),
-                      onSelect: (episode, group) {
-                        setState(() => _drawerOpen = false);
-                        _selectEpisode(episode, groupIndex: group);
-                      },
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         );
       },
     );
@@ -659,9 +660,8 @@ class PlayerScreenState extends State<PlayerScreen>
     if (url == null) return;
     await Clipboard.setData(ClipboardData(text: url));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_l10n.playerCopiedSourceLink)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(_l10n.playerCopiedSourceLink)));
   }
 }
 
@@ -1103,11 +1103,7 @@ class _PlaylistRow extends StatelessWidget {
                             color: palette.drawerText,
                           )
                         : watched
-                        ? Icon(
-                            Icons.check_rounded,
-                            size: 14,
-                            color: secondary,
-                          )
+                        ? Icon(Icons.check_rounded, size: 14, color: secondary)
                         : Text(
                             '${position + 1}',
                             style: TextStyle(
@@ -1195,9 +1191,7 @@ class _PlaylistRow extends StatelessWidget {
                             fontSize: 15,
                             height: 20 / 15,
                             fontWeight: FontWeight.w500,
-                            color: active
-                                ? Colors.white
-                                : palette.drawerText,
+                            color: active ? Colors.white : palette.drawerText,
                           ),
                         ),
                         const SizedBox(height: 4),

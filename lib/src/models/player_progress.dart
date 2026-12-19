@@ -49,14 +49,21 @@ abstract class PlayerProgressDelegate {
   /// Stored dub offset for one episode; 0 when nothing was tuned.
   int offsetFor(String seriesId, int episodeIndex) => 0;
 
-  Future<void> saveOffset(String seriesId, int episodeIndex, int offsetMs) async {}
+  Future<void> saveOffset(
+    String seriesId,
+    int episodeIndex,
+    int offsetMs,
+  ) async {}
 
   String? get savedDubEnabled => null;
 
   /// Highest episode index considered watched; used by drawer check marks.
   int watchedThrough(String seriesId) => -1;
 
-  Future<void> saveProgress(PlayerProgress progress, {bool force = false}) async {}
+  Future<void> saveProgress(
+    PlayerProgress progress, {
+    bool force = false,
+  }) async {}
 }
 
 /// Useful default for demos: keeps state for the lifetime of the player.
@@ -78,12 +85,19 @@ class MemoryPlayerProgressDelegate extends PlayerProgressDelegate {
       _offsets['$seriesId.$episodeIndex'] ?? 0;
 
   @override
-  Future<void> saveOffset(String seriesId, int episodeIndex, int offsetMs) async {
+  Future<void> saveOffset(
+    String seriesId,
+    int episodeIndex,
+    int offsetMs,
+  ) async {
     _offsets['$seriesId.$episodeIndex'] = offsetMs;
   }
 
   @override
-  Future<void> saveProgress(PlayerProgress progress, {bool force = false}) async {
+  Future<void> saveProgress(
+    PlayerProgress progress, {
+    bool force = false,
+  }) async {
     _progress[progress.seriesId] = progress;
   }
 

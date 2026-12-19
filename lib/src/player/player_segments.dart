@@ -46,11 +46,7 @@ List<HeatmapPoint> demoHeatmap(Duration duration, {int buckets = 100}) {
                 bump(t, 0.77, 0.045, 0.68) +
                 bump(t, 0.95, 0.03, 0.58))
             .clamp(0.05, 1.0);
-    return HeatmapPoint(
-      startMs: start,
-      endMs: end,
-      value: value.toDouble(),
-    );
+    return HeatmapPoint(startMs: start, endMs: end, value: value.toDouble());
   });
 }
 

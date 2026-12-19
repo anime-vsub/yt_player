@@ -103,8 +103,10 @@ class PlayerTheme {
     drawerChip: drawerChip ?? this.drawerChip,
     drawerText: drawerText ?? this.drawerText,
     drawerTextMuted: drawerTextMuted ?? this.drawerTextMuted,
-    drawerActiveBackground: drawerActiveBackground ?? this.drawerActiveBackground,
-    drawerActiveForeground: drawerActiveForeground ?? this.drawerActiveForeground,
+    drawerActiveBackground:
+        drawerActiveBackground ?? this.drawerActiveBackground,
+    drawerActiveForeground:
+        drawerActiveForeground ?? this.drawerActiveForeground,
     drawerSelectedRow: drawerSelectedRow ?? this.drawerSelectedRow,
     drawerCoverPlaceholder:
         drawerCoverPlaceholder ?? this.drawerCoverPlaceholder,
