@@ -1,8 +1,16 @@
 name: Release
 
+# One workflow handles the whole release: a push to `main` verifies the
+# package and lets semantic-release decide the version/tag, then the same
+# workflow is re-run at that tag (tag ref, required by pub.dev's OIDC trust)
+# and publishes to pub.dev. Tag pushes from `@semantic-release/git` use
+# GITHUB_TOKEN and therefore do not trigger workflows, which is why the release
+# job dispatches this workflow itself at `v${version}`.
 on:
   push:
     branches: [main]
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
 
 permissions:
@@ -13,7 +21,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Branch refs: full verification before a release can be cut.
   verify:
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +39,7 @@ jobs:
 
   release:
     needs: verify
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -54,7 +65,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx semantic-release
-      - name: Trigger pub.dev publish
+      - name: Publish the new tag to pub.dev
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -63,5 +74,39 @@ jobs:
             exit 0
           fi
           version="$(cat .released-version)"
-          echo "Dispatching publish workflow for v${version}"
-          gh workflow run publish.yml --ref "v${version}"
+          echo "Dispatching this workflow at v${version} to publish on pub.dev"
+          gh workflow run release.yml --ref "v${version}"
+
+  # Tag refs: publish through pub.dev's OIDC flow. The duplicate guard keeps
+  # re-runs and manual dispatches safe.
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      should_publish: ${{ steps.version.outputs.should_publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches pubspec and is not already published
+        id: version
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          pubspec_version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
+          if [ "$tag_version" != "$pubspec_version" ]; then
+            echo "::error::Tag v${tag_version} does not match pubspec version ${pubspec_version}"
+            exit 1
+          fi
+          if curl -fsS "https://pub.dev/api/packages/yt_player_kit/versions/${pubspec_version}" >/dev/null; then
+            echo "yt_player_kit ${pubspec_version} is already published on pub.dev"
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  pub:
+    needs: publish
+    if: needs.publish.outputs.should_publish == 'true'
+    permissions:
+      id-token: write # Required for OIDC authentication with pub.dev
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    with:
+      use-flutter: true

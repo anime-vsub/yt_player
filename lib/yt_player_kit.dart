@@ -16,6 +16,7 @@ export 'src/core/player_core.dart';
 export 'src/core/player_error_view.dart';
 export 'src/core/player_helpers.dart';
 export 'src/core/player_theme.dart';
+export 'src/core/system_brightness.dart';
 export 'src/core/system_controls.dart';
 export 'src/models/media_metadata.dart';
 export 'src/models/player_models.dart';

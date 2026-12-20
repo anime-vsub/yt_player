@@ -1,6 +1,7 @@
-import 'dart:io' show Platform;
 import 'dart:ui' show Locale;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yt_player_kit/yt_player_kit.dart';
 
@@ -25,17 +26,18 @@ void main() {
       controller.engineFor(const PlayerSource.embed('https://example.com/e')),
       PlaybackEngine.external,
     );
-    if (Platform.isLinux || Platform.isWindows) {
-      expect(
-        controller.engineFor(const PlayerSource.youtube('abc123')),
-        PlaybackEngine.native,
-      );
-    } else if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
-      expect(
-        controller.engineFor(const PlayerSource.youtube('abc123')),
-        PlaybackEngine.youtube,
-      );
-    }
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect(
+      controller.engineFor(const PlayerSource.youtube('abc123')),
+      PlaybackEngine.native,
+    );
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(
+      controller.engineFor(const PlayerSource.youtube('abc123')),
+      PlaybackEngine.youtube,
+    );
   });
 
   test('embed source opens the external fallback with its url', () async {
@@ -93,7 +95,9 @@ void main() {
   });
 
   test('YouTube resolve failures map to a localized error state', () async {
-    if (!(Platform.isLinux || Platform.isWindows)) return;
+    // Force a resolver-backed platform so the test never builds a WebView.
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final l10n = lookupYtPlayerLocalizations(const Locale('en'));
     final controller = PlayerController(
       onPositionChanged: (_, _) {},

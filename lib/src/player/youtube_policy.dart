@@ -1,14 +1,14 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 /// How a YouTube episode can be played on the current platform.
 ///
 /// Two very different mechanisms exist, and picking the wrong one is what makes
 /// a desktop build look "broken":
 ///
-/// * **WebView iframe** — Android, iOS and macOS. Real YouTube player inside the
-///   app, but the iframe cannot be driven sample-accurately from Dart.
+/// * **WebView iframe** — Android, iOS, macOS and Web. Real YouTube player
+///   inside the app, but the iframe cannot be driven sample-accurately from
+///   Dart.
 /// * **libmpv + yt-dlp** — Linux and Windows. `media_kit` hands the watch URL to
 ///   mpv, which resolves the streams itself and then behaves exactly like a
 ///   local file: seeking, rate, volume and the dub audio sync all work.
@@ -19,21 +19,24 @@ enum YoutubeStrategy {
   /// Native `media_kit` playback through mpv's ytdl hook.
   native,
 
-  /// YouTube IFrame inside a `webview_flutter` page.
+  /// YouTube IFrame inside a `webview_all` page.
   webview,
 
-  /// No way to play it at all (web builds).
+  /// No way to play it at all.
   unsupported,
 }
 
 abstract final class YoutubeEmbedPolicy {
   static YoutubeStrategy get strategy {
-    if (kIsWeb) return YoutubeStrategy.unsupported;
-    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
-      return YoutubeStrategy.webview;
-    }
-    // Linux and Windows: mpv resolves the watch URL through yt-dlp.
-    return YoutubeStrategy.native;
+    if (kIsWeb) return YoutubeStrategy.webview;
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.macOS => YoutubeStrategy.webview,
+      // Linux and Windows: mpv resolves the watch URL through yt-dlp.
+      TargetPlatform.linux || TargetPlatform.windows => YoutubeStrategy.native,
+      _ => YoutubeStrategy.unsupported,
+    };
   }
 
   static bool get supported => strategy != YoutubeStrategy.unsupported;

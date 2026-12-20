@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -19,6 +19,7 @@ import '../core/player_core.dart';
 import '../core/system_controls.dart';
 
 import 'ambient_light.dart';
+import 'browser_fullscreen.dart';
 import 'playback_engine.dart';
 import 'player_controller.dart';
 import 'player_overlay.dart';
@@ -428,7 +429,13 @@ class PlayerScreenState extends State<PlayerScreen>
   }
 
   Future<void> _applyFullscreen(bool value) async {
-    if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+    if (kIsWeb) {
+      await setBrowserFullscreen(value);
+      return;
+    }
+    if (defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
       try {
         await _windowChannel.invokeMethod<void>(
           value ? 'Utils.EnterNativeFullscreen' : 'Utils.ExitNativeFullscreen',

@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 /// How the cinematic ambient light behind the player is rendered.
@@ -245,23 +246,27 @@ class AmbientLightController extends ChangeNotifier {
   }
 
   Future<Uint8List?> _fetchBytes(String url) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    final client = http.Client();
     try {
-      final request = await client
-          .getUrl(Uri.parse(url))
-          .timeout(const Duration(seconds: 6));
-      request.headers.set(
-        HttpHeaders.userAgentHeader,
-        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
-        'Chrome/130.0 Safari/537.36',
-      );
-      request.headers.set(HttpHeaders.acceptHeader, 'image/*');
-      final response = await request.close().timeout(
-        const Duration(seconds: 8),
-      );
-      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final request = http.Request('GET', Uri.parse(url));
+      // Browsers reject forbidden request headers (including User-Agent) in
+      // fetch/XHR, so only set the UA on native targets.
+      if (!kIsWeb) {
+        request.headers['User-Agent'] =
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like '
+            'Gecko) Chrome/130.0 Safari/537.36';
+      }
+      request.headers['Accept'] = 'image/*';
+      final response = await client
+          .send(request)
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return null;
+      }
       final builder = BytesBuilder(copy: false);
-      await for (final chunk in response.timeout(const Duration(seconds: 8))) {
+      await for (final chunk in response.stream.timeout(
+        const Duration(seconds: 8),
+      )) {
         builder.add(chunk);
         if (builder.length > 8 * 1024 * 1024) return null;
       }
@@ -269,7 +274,7 @@ class AmbientLightController extends ChangeNotifier {
     } catch (_) {
       return null;
     } finally {
-      client.close(force: true);
+      client.close();
     }
   }
 

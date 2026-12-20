@@ -3,10 +3,11 @@
 [![CI](https://github.com/anime-vsub/yt_player/actions/workflows/ci.yml/badge.svg)](https://github.com/anime-vsub/yt_player/actions/workflows/ci.yml)
 [![pub.dev](https://img.shields.io/pub/v/yt_player_kit.svg)](https://pub.dev/packages/yt_player_kit)
 
-Cross-platform Flutter video player package. It plays arbitrary HLS/MP4
-sources with native `media_kit` on every platform, plays YouTube watch URLs
-through the host-provided resolver on desktop or a WebView IFrame on
-mobile/macOS, and exposes a configurable YouTube-style control overlay.
+Cross-platform Flutter video player package for Android, iOS, Linux, macOS,
+Windows and web. It plays arbitrary HLS/MP4 sources with `media_kit` on every
+platform, plays YouTube watch URLs through the host-provided resolver on
+desktop or a WebView IFrame on mobile/macOS/web, and exposes a configurable
+YouTube-style control overlay.
 
 The package is published on pub.dev as `yt_player_kit` (repository: `anime-vsub/yt_player`). It is independent of Riverpod and any host application theme. It
 ships generated ARB localizations (`YtPlayerLocalizations`, English/Vietnamese)
@@ -174,17 +175,20 @@ just check
 
 ## Releases and publishing
 
-Releases are automated with [semantic-release](https://semantic-release.gitbook.io/):
+Releases are automated with [semantic-release](https://semantic-release.gitbook.io/)
+in one workflow, `.github/workflows/release.yml`:
 
-- `.github/workflows/release.yml` runs on every push to `main`. After tests
-  pass, semantic-release derives the next version from conventional commit
-  messages, updates `pubspec.yaml` and `CHANGELOG.md`, commits the release,
-  creates the `v<version>` tag and publishes the GitHub release.
-- The release workflow then dispatches `.github/workflows/publish.yml` on the
-  new tag. That workflow uses pub.dev automated publishing through GitHub
-  Actions OIDC. Versions already present on pub.dev are skipped.
-- `.github/workflows/publish.yml` also accepts a manual `workflow_dispatch` on
-  a version tag.
+- **Push to `main`** (branch ref) runs the full verification gate, then
+  semantic-release derives the next version from conventional commit messages,
+  updates `pubspec.yaml` and `CHANGELOG.md`, commits the release, creates the
+  `v<version>` tag and publishes the GitHub release.
+- After a release the same workflow dispatches **itself at the new tag** (tag
+  ref). Tag refs run the publish jobs: the tag must match `pubspec.yaml`, and
+  versions already on pub.dev are skipped. Publishing uses pub.dev automated
+  publishing through GitHub Actions OIDC — pub.dev only accepts the OIDC token
+  for tag refs, which is why the tag-ref run is required.
+- `workflow_dispatch` is accepted for both ref types, so a tag can be
+  re-published by hand if an OIDC step ever fails.
 
 Commit messages use [Conventional Commits](https://www.conventionalcommits.org/)
 (`feat:` bumps minor, `fix:` bumps patch, `feat!:`/`BREAKING CHANGE:` bumps

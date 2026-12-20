@@ -10,6 +10,14 @@ topics:
   - media-kit
   - youtube
 
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  windows:
+  web:
+
 screenshots:
   - description: Desktop player overlay with captions, heatmap timeline and skip-intro prompt.
     path: screenshots/desktop_player.png
@@ -36,9 +44,9 @@ dependencies:
   media_kit: ^1.2.0
   media_kit_video: ^1.2.4
   media_kit_libs_video: ^1.0.5
-  webview_flutter: ^4.10.0
-  webview_flutter_android: ^4.4.0
-  webview_flutter_wkwebview: ^3.20.0
+  webview_all: ^1.5.5
+  http: ^1.2.0
+  web: ^1.1.0
   shared_preferences: ^2.3.3
   url_launcher: ^6.3.1
   volume_controller: ^3.7.1

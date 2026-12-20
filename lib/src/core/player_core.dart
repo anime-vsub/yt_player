@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:media_kit/media_kit.dart';
 
 import '../models/media_metadata.dart';
+import '../player/ambient_dart.dart';
 import '../player/ambient_light.dart';
 import '../rust/api.dart';
 import '../rust/frb_generated.dart' as rust;
@@ -93,11 +95,16 @@ Future<void>? _rustInit;
 /// Host apps that already initialize the native player and this package can
 /// call it once from `main()`; the default Rust-backed services also invoke it
 /// lazily before their first call.
+///
+/// On web the Rust bridge is not available (no wasm asset is bundled); ambient
+/// analysis uses the pure-Dart fallback instead. `media_kit`'s web player is
+/// still initialized so direct/HLS sources play in the browser.
 Future<void> ensureYtPlayerInitialized() async {
   if (!_mediaKitInitialized) {
     MediaKit.ensureInitialized();
     _mediaKitInitialized = true;
   }
+  if (kIsWeb) return;
   _rustInit ??= _initRust();
   await _rustInit;
 }
@@ -164,12 +171,19 @@ Future<List<int>> _rustAmbientPalette(
   int width,
   int height,
 ) async {
+  if (kIsWeb) return analyzeAmbientPalette(rgba, width, height);
   try {
     final core = await _core();
-    return await core.ambientPalette(rgba: rgba, width: width, height: height);
-  } catch (_) {
-    return const <int>[];
+    final values = await core.ambientPalette(
+      rgba: rgba,
+      width: width,
+      height: height,
+    );
+    if (values.length >= 5) return values;
+  } catch (error) {
+    debugPrint('ambient palette bridge failed, using Dart fallback: $error');
   }
+  return analyzeAmbientPalette(rgba, width, height);
 }
 
 Future<Uint8List?> _rustAmbientFrame(
@@ -177,12 +191,19 @@ Future<Uint8List?> _rustAmbientFrame(
   int width,
   int height,
 ) async {
+  if (kIsWeb) return blurAmbientFrame(rgba, width, height);
   try {
     final core = await _core();
-    return await core.ambientFrame(rgba: rgba, width: width, height: height);
-  } catch (_) {
-    return null;
+    final bytes = await core.ambientFrame(
+      rgba: rgba,
+      width: width,
+      height: height,
+    );
+    if (bytes.isNotEmpty) return bytes;
+  } catch (error) {
+    debugPrint('ambient frame bridge failed, using Dart fallback: $error');
   }
+  return blurAmbientFrame(rgba, width, height);
 }
 
 /// Fallback analyzer used only if no service bundle was supplied at all.

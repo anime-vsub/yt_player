@@ -1,17 +1,17 @@
 import 'dart:async';
-import 'dart:io' show Directory, File, Platform, Process;
 
-import 'package:device_screen_brightness/device_screen_brightness.dart';
 import 'package:flutter/foundation.dart';
-import 'package:volume_controller/volume_controller.dart';
+
+import 'system_brightness.dart';
+import 'system_controls_backend_platform.dart';
 
 /// App-wide gateway to OS volume and screen brightness.
 ///
-/// Gestures and shortcuts change the real device values through
-/// [VolumeController] and [DeviceScreenBrightness]. When a native backend is
-/// unavailable (headless test hosts, virtual machines, denied permissions) the
-/// optimistic local value stays usable and callers fall back to player volume
-/// or software dimming.
+/// Gestures and shortcuts change the real device values through the platform
+/// backend (`volume_controller` / `device_screen_brightness` on native, logind
+/// on Linux). When a backend is unavailable (web, headless test hosts, virtual
+/// machines, denied permissions) the optimistic local value stays usable and
+/// callers fall back to player volume or software dimming.
 class SystemControls extends ChangeNotifier {
   SystemControls({
     Future<double> Function()? readVolume,
@@ -20,10 +20,11 @@ class SystemControls extends ChangeNotifier {
     Future<void> Function(bool muted)? writeMuted,
     Future<int> Function()? readBrightness,
     Future<void> Function(int value)? writeBrightness,
-    Future<BrightnessCapabilities> Function()? readBrightnessCapabilities,
+    Future<SystemBrightnessCapabilities> Function()? readBrightnessCapabilities,
     Future<bool> Function()? checkBrightnessPermission,
     Future<void> Function()? askBrightnessPermission,
     bool observeVolume = true,
+    this._backend,
   }) : _getVolume = readVolume,
        _setVolume = writeVolume,
        _isMuted = readMuted,
@@ -44,10 +45,15 @@ class SystemControls extends ChangeNotifier {
   final Future<void> Function(bool muted)? _setMute;
   final Future<int> Function()? _getBrightness;
   final Future<void> Function(int value)? _setBrightness;
-  final Future<BrightnessCapabilities> Function()? _getBrightnessCapabilities;
+  final Future<SystemBrightnessCapabilities> Function()?
+  _getBrightnessCapabilities;
   final Future<bool> Function()? _hasBrightnessPermission;
   final Future<void> Function()? _requestBrightnessPermission;
   final bool _listenSystemVolume;
+  final SystemControlsBackend? _backend;
+
+  SystemControlsBackend get _platform =>
+      _backend ?? defaultSystemControlsBackend;
 
   bool get _usesCustomVolume => _getVolume != null || _setVolume != null;
   bool get _usesCustomBrightness =>
@@ -60,10 +66,9 @@ class SystemControls extends ChangeNotifier {
   bool _brightnessAvailable = true;
   bool _brightnessNeedsPermission = false;
   bool _brightnessPermissionRequested = false;
-  _LinuxLogindBrightness? _logindBrightness;
-  bool _useLogindBrightness = false;
-  int? _pendingLogindPercent;
-  bool _logindWriting = false;
+  bool _useFallbackBrightness = false;
+  int? _pendingFallbackPercent;
+  bool _fallbackWriting = false;
   double _lastNonZeroVolume = 1.0;
   StreamSubscription<double>? _volumeSubscription;
   Future<void>? _initFuture;
@@ -90,25 +95,25 @@ class SystemControls extends ChangeNotifier {
   Future<void> init() => _initFuture ??= _init();
 
   Future<void> _init() async {
+    final backend = _platform;
     try {
       if (!_usesCustomVolume) {
-        // We draw our own gesture HUD; avoid stacking the OS volume panel.
-        VolumeController.instance.showSystemUI = false;
+        await backend.prepareVolume();
       }
-      final readVolume = _getVolume ?? VolumeController.instance.getVolume;
+      final readVolume = _getVolume ?? backend.readVolume;
       final value = await readVolume();
       _volume = value.clamp(0.0, 1.0);
       if (_volume > 0.001) _lastNonZeroVolume = _volume;
       _volumeAvailable = true;
       try {
-        final readMuted = _isMuted ?? VolumeController.instance.isMuted;
+        final readMuted = _isMuted ?? backend.readMuted;
         _muted = await readMuted();
       } catch (_) {
         // Mute probing is optional on some desktop backends.
       }
       if (_listenSystemVolume && !_usesCustomVolume) {
         try {
-          _volumeSubscription = VolumeController.instance.addListener((value) {
+          _volumeSubscription = backend.listenVolume((value) {
             final next = value.clamp(0.0, 1.0);
             if ((next - _volume).abs() < 0.0005 && (next > 0 || !_muted)) {
               return;
@@ -119,7 +124,7 @@ class SystemControls extends ChangeNotifier {
               _muted = false;
             }
             _notify();
-          }, fetchInitialVolume: false);
+          });
         } catch (_) {
           // Listening is a convenience; setting volume still works.
         }
@@ -127,11 +132,11 @@ class SystemControls extends ChangeNotifier {
     } catch (_) {
       _volumeAvailable = false;
     }
-    await _initBrightness();
+    await _initBrightness(backend);
     _notify();
   }
 
-  Future<void> _initBrightness() async {
+  Future<void> _initBrightness(SystemControlsBackend backend) async {
     if (_usesCustomBrightness) {
       _brightnessAvailable = true;
       final readBrightness = _getBrightness;
@@ -148,16 +153,11 @@ class SystemControls extends ChangeNotifier {
 
     try {
       final readCapabilities =
-          _getBrightnessCapabilities ?? DeviceScreenBrightness.getCapabilities;
+          _getBrightnessCapabilities ?? backend.readBrightnessCapabilities;
       final capabilities = await readCapabilities();
       _brightnessNeedsPermission = capabilities.requiresWriteSettingsPermission;
-      final pluginWritable =
-          capabilities.canRead &&
-          capabilities.writeSupport != BrightnessWriteSupport.unsupported;
-      if (pluginWritable) {
-        final value = await DeviceScreenBrightness.getBrightness(
-          mode: BrightnessMode.system,
-        );
+      if (capabilities.isWritable) {
+        final value = await backend.readBrightness();
         _brightness = (value / 100).clamp(0.0, 1.0);
         _brightnessAvailable = true;
         return;
@@ -168,26 +168,25 @@ class SystemControls extends ChangeNotifier {
 
     // The sysfs backlight is often read-only for regular users even though
     // logind grants active sessions permission through D-Bus.
-    if (Platform.isLinux) {
-      final fallback = await _LinuxLogindBrightness.detect();
-      if (fallback != null) {
-        _logindBrightness = fallback;
-        _useLogindBrightness = true;
+    try {
+      if (await backend.initBrightnessFallback()) {
+        _useFallbackBrightness = true;
         _brightnessAvailable = true;
         final value =
-            await fallback.readPercent() ?? await _readPluginBrightness();
+            await backend.readBrightnessFallback() ??
+            await _readPluginBrightness(backend);
         if (value != null) _brightness = (value / 100).clamp(0.0, 1.0);
         return;
       }
+    } catch (_) {
+      // No fallback available; brightness stays software-only.
     }
     _brightnessAvailable = false;
   }
 
-  Future<int?> _readPluginBrightness() async {
+  Future<int?> _readPluginBrightness(SystemControlsBackend backend) async {
     try {
-      return await DeviceScreenBrightness.getBrightness(
-        mode: BrightnessMode.system,
-      );
+      return await backend.readBrightness();
     } catch (_) {
       return null;
     }
@@ -204,9 +203,10 @@ class SystemControls extends ChangeNotifier {
     }
     _notify();
     try {
-      final writeVolume = _setVolume ?? VolumeController.instance.setVolume;
+      final backend = _platform;
+      final writeVolume = _setVolume ?? backend.writeVolume;
       if (wasMuted && next > 0) {
-        final writeMute = _setMute ?? VolumeController.instance.setMute;
+        final writeMute = _setMute ?? backend.writeMuted;
         await writeMute(false);
       }
       await writeVolume(next);
@@ -233,7 +233,8 @@ class SystemControls extends ChangeNotifier {
     _muted = next;
     _notify();
     try {
-      final writeMute = _setMute ?? VolumeController.instance.setMute;
+      final backend = _platform;
+      final writeMute = _setMute ?? backend.writeMuted;
       await writeMute(next);
       _volumeAvailable = true;
       _notify();
@@ -254,15 +255,16 @@ class SystemControls extends ChangeNotifier {
     _brightness = next;
     _notify();
     try {
+      final backend = _platform;
       if (_brightnessNeedsPermission) {
         final checkPermission =
-            _hasBrightnessPermission ?? DeviceScreenBrightness.hasPermission;
+            _hasBrightnessPermission ?? backend.checkBrightnessPermission;
         var granted = await checkPermission();
         if (!granted && !_brightnessPermissionRequested) {
           _brightnessPermissionRequested = true;
           final requestPermission =
               _requestBrightnessPermission ??
-              DeviceScreenBrightness.requestPermission;
+              backend.requestBrightnessPermission;
           await requestPermission();
           granted = await checkPermission();
         }
@@ -273,17 +275,11 @@ class SystemControls extends ChangeNotifier {
         }
         _brightnessNeedsPermission = false;
       }
-      if (_useLogindBrightness) {
-        return await _queueLogindBrightness((next * 100).round());
+      if (_useFallbackBrightness) {
+        return await _queueFallbackBrightness(backend, (next * 100).round());
       }
       final writeBrightness =
-          _setBrightness ??
-          (int value) async {
-            await DeviceScreenBrightness.setBrightness(
-              value,
-              mode: BrightnessMode.system,
-            );
-          };
+          _setBrightness ?? (int value) => backend.writeBrightness(value);
       await writeBrightness((next * 100).round());
       _brightnessAvailable = true;
       _notify();
@@ -295,29 +291,30 @@ class SystemControls extends ChangeNotifier {
     }
   }
 
-  Future<bool> _queueLogindBrightness(int percent) async {
-    _pendingLogindPercent = percent.clamp(0, 100);
-    if (_logindWriting) return true;
-    final fallback = _logindBrightness;
-    if (fallback == null) return false;
-    _logindWriting = true;
+  Future<bool> _queueFallbackBrightness(
+    SystemControlsBackend backend,
+    int percent,
+  ) async {
+    _pendingFallbackPercent = percent.clamp(0, 100);
+    if (_fallbackWriting) return true;
+    _fallbackWriting = true;
     try {
-      while (_pendingLogindPercent != null) {
-        final target = _pendingLogindPercent!;
-        _pendingLogindPercent = null;
-        final ok = await fallback.setPercent(target);
-        if (!ok) throw StateError('logind SetBrightness failed');
+      while (_pendingFallbackPercent != null) {
+        final target = _pendingFallbackPercent!;
+        _pendingFallbackPercent = null;
+        final ok = await backend.writeBrightnessFallback(target);
+        if (!ok) throw StateError('System brightness fallback failed');
       }
       _brightnessAvailable = true;
       _notify();
       return true;
     } catch (_) {
-      _pendingLogindPercent = null;
+      _pendingFallbackPercent = null;
       _brightnessAvailable = false;
       _notify();
       return false;
     } finally {
-      _logindWriting = false;
+      _fallbackWriting = false;
     }
   }
 
@@ -331,123 +328,5 @@ class SystemControls extends ChangeNotifier {
     final subscription = _volumeSubscription;
     if (subscription != null) unawaited(subscription.cancel());
     super.dispose();
-  }
-}
-
-/// Linux fallback that changes the backlight through logind's D-Bus session
-/// API, which works for active local sessions even when `/sys/class/backlight`
-/// is root-owned and read-only for the user.
-class _LinuxLogindBrightness {
-  _LinuxLogindBrightness({required this.device, required this.maxBrightness});
-
-  final String device;
-  final int maxBrightness;
-  String? _sessionPath;
-
-  static Future<_LinuxLogindBrightness?> detect() async {
-    if (!Platform.isLinux) return null;
-    try {
-      final dir = Directory('/sys/class/backlight');
-      if (!await dir.exists()) return null;
-      final paths = <String>[];
-      await for (final entity in dir.list()) {
-        if (entity is Directory) paths.add(entity.path);
-      }
-      paths.sort();
-      for (final path in paths) {
-        try {
-          final maxText = await File('$path/max_brightness').readAsString();
-          final max = int.tryParse(maxText.trim()) ?? 0;
-          if (max <= 0) continue;
-          await File('$path/brightness').readAsString();
-          return _LinuxLogindBrightness(
-            device: path.split('/').last,
-            maxBrightness: max,
-          );
-        } catch (_) {
-          continue;
-        }
-      }
-    } catch (_) {
-      return null;
-    }
-    return null;
-  }
-
-  Future<int?> readPercent() async {
-    try {
-      final text = await File('/sys/class/backlight/$device/brightness')
-          .readAsString();
-      final current = int.tryParse(text.trim());
-      if (current == null) return null;
-      return (current * 100 / maxBrightness).round().clamp(0, 100);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<String> _resolveSessionPath() async {
-    final cached = _sessionPath;
-    if (cached != null) return cached;
-    var id = Platform.environment['XDG_SESSION_ID'];
-    if (id == null || id.isEmpty) {
-      try {
-        final result = await Process.run('loginctl', const [
-          'show-session',
-          'auto',
-          '-p',
-          'Id',
-          '--value',
-        ]);
-        if (result.exitCode == 0) id = (result.stdout as String).trim();
-      } catch (_) {
-        // Keep auto when the session cannot be discovered.
-      }
-    }
-    final encoded = id == null || id.isEmpty
-        ? 'auto'
-        : '_${id.codeUnits.map((c) => c.toRadixString(16).padLeft(2, '0')).join()}';
-    final path = '/org/freedesktop/login1/session/$encoded';
-    _sessionPath = path;
-    return path;
-  }
-
-  Future<bool> setPercent(int percent) async {
-    final raw = (percent.clamp(0, 100) * maxBrightness / 100).round();
-    final sessionPath = await _resolveSessionPath();
-    try {
-      final result = await Process.run('busctl', [
-        'call',
-        'org.freedesktop.login1',
-        sessionPath,
-        'org.freedesktop.login1.Session',
-        'SetBrightness',
-        'ssu',
-        'backlight',
-        device,
-        '$raw',
-      ]);
-      if (result.exitCode == 0) return true;
-    } catch (_) {
-      // Try gdbus below.
-    }
-    try {
-      final result = await Process.run('gdbus', [
-        'call',
-        '--system',
-        '--dest',
-        'org.freedesktop.login1',
-        '--object-path',
-        sessionPath,
-        '--method',
-        'org.freedesktop.login1.Session.SetBrightness',
-        "'backlight'",
-        "'${device.replaceAll("'", '')}'",
-        '$raw',
-      ]);
-      return result.exitCode == 0;
-    } catch (_) {
-      return false;
-    }
   }
 }

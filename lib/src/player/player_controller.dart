@@ -4,10 +4,11 @@ import 'dart:ui' show Locale;
 import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart' hide SubtitleTrack;
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_all/webview_all.dart';
 
 import '../core/player_core.dart';
 import '../models/media_metadata.dart';
+import 'mpv_property.dart';
 import '../models/player_models.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'playback_engine.dart';
@@ -365,7 +366,7 @@ class PlayerController extends ChangeNotifier {
       final result = await resolve(_watchUrlFor(source));
       switch (result) {
         case PlayerOk(:final value):
-          media = Media(value.videoUrl, httpHeaders: _browserHeaders);
+          media = Media(value.videoUrl, httpHeaders: _resolvedHeaders);
           extraAudio = value.needsSeparateAudio ? value.audioUrl : null;
           _state = _state.copyWith(
             formats: value.formats,
@@ -397,18 +398,17 @@ class PlayerController extends ChangeNotifier {
     _listen(video);
 
     try {
-      final native = video.player.platform;
-      if (native is NativePlayer) {
+      if (isMpvBacked(video.player)) {
         // libmpv bundles its helper scripts as Lua, and their LuaJIT
         // trampolines collide with Flutter's exported _Unwind_* symbols —
         // every script call after the first one crashes the process. Nothing
         // in this app needs them (YouTube is resolved out of process).
-        await native.setProperty('load-scripts', 'no');
+        await setMpvProperty(video.player, 'load-scripts', 'no');
         // `audio-file` attaches the second track while the video opens, using
         // mpv's own option path instead of the `audio-add` command, which
         // also crosses the Lua bridge.
         if (extraAudio != null) {
-          await native.setProperty('audio-file', extraAudio);
+          await setMpvProperty(video.player, 'audio-file', extraAudio);
         }
       }
       await video.player.open(media);
@@ -431,6 +431,11 @@ class PlayerController extends ChangeNotifier {
         'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like '
         'Gecko) Chrome/130.0 Safari/537.36',
   };
+
+  /// Browser media requests cannot carry forbidden headers, so web streams are
+  /// opened with default headers and rely on URL signing instead.
+  static Map<String, String> get _resolvedHeaders =>
+      kIsWeb ? const <String, String>{} : _browserHeaders;
 
   // ── youtube ───────────────────────────────────────────────────────────────
 
@@ -478,9 +483,12 @@ class PlayerController extends ChangeNotifier {
   Media _mediaFor(PlayerSource source) => Media(
     source.url,
     httpHeaders: {
-      if (source.userAgent != null) 'User-Agent': source.userAgent!,
-      if (source.referer != null) 'Referer': source.referer!,
-      for (final header in source.headers) header.name: header.value,
+      // Browsers reject forbidden request headers on media/fetch requests and
+      // HTML video cannot apply them anyway, so web lets the browser decide.
+      if (!kIsWeb && source.userAgent != null) 'User-Agent': source.userAgent!,
+      if (!kIsWeb && source.referer != null) 'Referer': source.referer!,
+      if (!kIsWeb)
+        for (final header in source.headers) header.name: header.value,
     },
   );
 
@@ -617,7 +625,9 @@ class PlayerController extends ChangeNotifier {
       await audio.player.open(
         Media(
           dub.url,
-          httpHeaders: {if (source.referer != null) 'Referer': source.referer!},
+          httpHeaders: {
+            if (!kIsWeb && source.referer != null) 'Referer': source.referer!,
+          },
         ),
       );
       await ready;
@@ -766,11 +776,10 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final native = video.player.platform;
-      if (native is NativePlayer && format.needsSeparateAudio) {
+      if (format.needsSeparateAudio) {
         final audio = format.audioUrl;
         if (audio != null && audio.isNotEmpty) {
-          await native.setProperty('audio-file', audio);
+          await setMpvProperty(video.player, 'audio-file', audio);
         }
       }
       // `Media.start` makes mpv seek when the new file is actually loaded;
@@ -779,7 +788,7 @@ class PlayerController extends ChangeNotifier {
       await video.player.open(
         Media(
           format.videoUrl,
-          httpHeaders: _browserHeaders,
+          httpHeaders: _resolvedHeaders,
           start: position > Duration.zero ? position : null,
         ),
         play: false,
