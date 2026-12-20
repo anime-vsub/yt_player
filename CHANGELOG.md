@@ -1,3 +1,10 @@
+# [0.2.0](https://github.com/anime-vsub/yt_player/compare/v0.1.0...v0.2.0) (2026-12-20)
+
+
+### Features
+
+* support web alongside android, ios, linux, macos and windows ([d380586](https://github.com/anime-vsub/yt_player/commit/d380586f55a6ad4cded4e7a5169bf982ca269747))
+
 # Changelog
 
 ## Unreleased
