@@ -42,7 +42,7 @@ dependencies:
   flutter_rust_bridge: ^2.13.0
   flutter_rust_bridge_hooks: ^2.13.0
   media_kit: ^1.2.0
-  media_kit_video: ^1.2.4
+  media_kit_video: ^2.0.1
   media_kit_libs_video: ^1.0.5
   webview_all: ^1.5.5
   http: ^1.2.0
