@@ -1,3 +1,15 @@
+# [0.3.0](https://github.com/anime-vsub/yt_player/compare/v0.2.1...v0.3.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* **hook:** build the Rust core from typed code-asset config ([a8c1511](https://github.com/anime-vsub/yt_player/commit/a8c1511116a12e161bb5f5a9a4d5820018ab892b))
+
+
+### Features
+
+* **player:** play YouTube natively on every platform ([e2d731f](https://github.com/anime-vsub/yt_player/commit/e2d731ff75a6eb16a71b6988f9bb72d1b612bcb9))
+
 ## [0.2.1](https://github.com/anime-vsub/yt_player/compare/v0.2.0...v0.2.1) (2026-12-21)
 
 
