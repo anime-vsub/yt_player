@@ -33,10 +33,18 @@ void main() {
       PlaybackEngine.native,
     );
 
+    // Mobile resolves the watch page through the on-device engine, so it needs
+    // the same native playback path as desktop instead of the iframe.
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     expect(
       controller.engineFor(const PlayerSource.youtube('abc123')),
-      PlaybackEngine.youtube,
+      PlaybackEngine.native,
+    );
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(
+      controller.engineFor(const PlayerSource.youtube('abc123')),
+      PlaybackEngine.native,
     );
   });
 

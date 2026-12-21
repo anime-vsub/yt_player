@@ -3,20 +3,20 @@ import 'package:flutter/foundation.dart'
 
 /// How a YouTube episode can be played on the current platform.
 ///
-/// Two very different mechanisms exist, and picking the wrong one is what makes
-/// a desktop build look "broken":
+/// Two mechanisms exist, and picking the wrong one is what makes a platform
+/// look "broken":
 ///
-/// * **WebView iframe** — Android, iOS, macOS and Web. Real YouTube player
-///   inside the app, but the iframe cannot be driven sample-accurately from
-///   Dart.
-/// * **libmpv + yt-dlp** — Linux and Windows. `media_kit` hands the watch URL to
-///   mpv, which resolves the streams itself and then behaves exactly like a
-///   local file: seeking, rate, volume and the dub audio sync all work.
+/// * **libmpv + yt-dlp** — every platform now. A host resolves the watch page
+///   into plain stream urls first (the on-device yt-dlp plugin on Android and
+///   iOS, the bundled helper on Linux/Windows), then `media_kit` plays the
+///   result like a local file: seeking, rate, volume and the dub audio sync all
+///   work.
+/// * **WebView iframe** — only Web, where no engine can run. Real YouTube
+///   player inside the page, but it cannot be driven sample-accurately.
 ///
-/// There is deliberately no "open it in your browser" path: the desktop player
-/// is a full player, just like on Android.
+/// There is deliberately no "open it in your browser" path.
 enum YoutubeStrategy {
-  /// Native `media_kit` playback through mpv's ytdl hook.
+  /// Native `media_kit` playback of a resolved stream.
   native,
 
   /// YouTube IFrame inside a `webview_all` page.
@@ -28,13 +28,16 @@ enum YoutubeStrategy {
 
 abstract final class YoutubeEmbedPolicy {
   static YoutubeStrategy get strategy {
+    // A browser cannot spawn an engine, so the iframe is the only real player.
     if (kIsWeb) return YoutubeStrategy.webview;
     return switch (defaultTargetPlatform) {
+      // Resolved through the on-device yt-dlp plugin on mobile and the bundled
+      // helper on desktop — the host injects the resolver either way.
       TargetPlatform.android ||
       TargetPlatform.iOS ||
-      TargetPlatform.macOS => YoutubeStrategy.webview,
-      // Linux and Windows: mpv resolves the watch URL through yt-dlp.
-      TargetPlatform.linux || TargetPlatform.windows => YoutubeStrategy.native,
+      TargetPlatform.macOS ||
+      TargetPlatform.linux ||
+      TargetPlatform.windows => YoutubeStrategy.native,
       _ => YoutubeStrategy.unsupported,
     };
   }
