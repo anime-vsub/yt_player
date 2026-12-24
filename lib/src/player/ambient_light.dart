@@ -402,9 +402,8 @@ class AmbientWash extends StatelessWidget {
           if (opacity <= 0 || mode == AmbientLightMode.off) {
             return const SizedBox.shrink();
           }
-          final palette = controller.palette;
+          final palette = controller.palette ?? AmbientPalette.fallback;
           if (mode == AmbientLightMode.palette) {
-            if (palette == null) return const SizedBox.shrink();
             return _PaletteWash(palette: palette, opacity: opacity);
           }
 
@@ -414,7 +413,6 @@ class AmbientWash extends StatelessWidget {
           }
           // No blurred frame yet (or the encoder failed): the 5-color palette
           // is the graceful fallback even in YouTube mode.
-          if (palette == null) return const SizedBox.shrink();
           return _PaletteWash(palette: palette, opacity: opacity);
         },
       ),
