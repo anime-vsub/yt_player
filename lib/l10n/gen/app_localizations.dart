@@ -428,6 +428,12 @@ abstract class YtPlayerLocalizations {
   /// **'Positive: dub audio lags behind the video. Saved per episode.'**
   String get playerDubOffsetHelp;
 
+  /// No description provided for @playerCinemaMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Cinema mode'**
+  String get playerCinemaMode;
+
   /// No description provided for @playerSettingsTitle.
   ///
   /// In en, this message translates to:

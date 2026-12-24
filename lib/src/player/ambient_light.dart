@@ -14,6 +14,9 @@ enum AmbientLightMode {
 
   /// Lightweight 5-color regional palette glow (blobs + soft card shadows).
   palette,
+
+  /// Disables ambient lighting altogether.
+  off,
 }
 
 /// Five glow colors extracted from a video frame (or poster fallback).
@@ -396,7 +399,9 @@ class AmbientWash extends StatelessWidget {
       child: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
-          if (opacity <= 0) return const SizedBox.shrink();
+          if (opacity <= 0 || mode == AmbientLightMode.off) {
+            return const SizedBox.shrink();
+          }
           final palette = controller.palette;
           if (mode == AmbientLightMode.palette) {
             if (palette == null) return const SizedBox.shrink();

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart' show immutable;
+import 'package:material_ui/material_ui.dart' show IconData, VoidCallback, immutable;
 
 import 'media_metadata.dart'
     show Chapter, HeatmapPoint, Storyboard, SubtitleTrack;
@@ -807,4 +807,23 @@ class PlayerMediaDetail {
           seasons == other.seasons &&
           groups == other.groups &&
           playableEpisodeCount == other.playableEpisodeCount;
+}
+
+/// Host-provided action rendered in the fullscreen player above the progress
+/// bar (YouTube-style action row).
+@immutable
+class PlayerOverlayAction {
+  const PlayerOverlayAction({
+    required this.id,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.active = false,
+  });
+
+  final String id;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool active;
 }

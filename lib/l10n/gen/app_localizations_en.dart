@@ -198,6 +198,9 @@ class YtPlayerLocalizationsEn extends YtPlayerLocalizations {
       'Positive: dub audio lags behind the video. Saved per episode.';
 
   @override
+  String get playerCinemaMode => 'Cinema mode';
+
+  @override
   String get playerSettingsTitle => 'Settings';
 
   @override

@@ -194,6 +194,9 @@ class YtPlayerLocalizationsVi extends YtPlayerLocalizations {
       'Dương: audio lồng tiếng trễ hơn video. Lưu riêng cho từng tập.';
 
   @override
+  String get playerCinemaMode => 'Chế độ điện ảnh';
+
+  @override
   String get playerSettingsTitle => 'Cài đặt';
 
   @override

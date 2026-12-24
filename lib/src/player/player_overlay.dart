@@ -82,6 +82,9 @@ class PlayerOverlay extends StatefulWidget {
     this.videoZoom = kMinPlayerZoom,
     this.onVideoZoomChanged,
     this.labels,
+    this.actions = const [],
+    this.cinemaMode = false,
+    this.onToggleCinemaMode,
   });
 
   final PlayerMediaDetail detail;
@@ -136,6 +139,15 @@ class PlayerOverlay extends StatefulWidget {
 
   /// Optional host label overrides for source/group rows.
   final PlayerLabelBuilders? labels;
+
+  /// Extra host actions rendered in fullscreen above the progress bar.
+  final List<PlayerOverlayAction> actions;
+
+  /// Whether cinematic ambient lighting is enabled.
+  final bool cinemaMode;
+
+  /// Called when the viewer toggles cinema mode in settings.
+  final VoidCallback? onToggleCinemaMode;
 
   @override
   State<PlayerOverlay> createState() => _PlayerOverlayState();
@@ -572,6 +584,7 @@ class _PlayerOverlayState extends State<PlayerOverlay> {
                     onScrubUpdate: (value) =>
                         setState(() => _scrubPosition = value),
                     onScrubEnd: () => setState(() => _scrubbing = false),
+                    actions: widget.actions,
                   ),
                 ),
               ),
@@ -634,6 +647,8 @@ class _PlayerOverlayState extends State<PlayerOverlay> {
                   },
                   onToggleDub: widget.onToggleDub,
                   onOffsetChanged: widget.onOffsetChanged,
+                  cinemaMode: widget.cinemaMode,
+                  onToggleCinemaMode: widget.onToggleCinemaMode,
                   onInteraction: _scheduleHide,
                 ),
               ),
@@ -1291,6 +1306,7 @@ class _Chrome extends StatelessWidget {
     required this.onScrubStart,
     required this.onScrubUpdate,
     required this.onScrubEnd,
+    this.actions = const [],
   });
 
   /// Both real engines expose a clock; only the external fallback has no
@@ -1332,6 +1348,7 @@ class _Chrome extends StatelessWidget {
   final VoidCallback onScrubStart;
   final ValueChanged<double> onScrubUpdate;
   final VoidCallback onScrubEnd;
+  final List<PlayerOverlayAction> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -1404,6 +1421,36 @@ class _Chrome extends StatelessWidget {
                   scale: scale,
                 ),
               const Spacer(),
+              if (isFullscreen && actions.isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 8 : 16,
+                    0,
+                    compact ? 8 : 16,
+                    6,
+                  ),
+                  child: SingleChildScrollView(
+                    key: const ValueKey('player-fullscreen-actions'),
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final action in actions)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: _FullscreenActionPill(
+                              action: action,
+                              onTap: () {
+                                onInteraction();
+                                action.onPressed();
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               _BottomBar(
                 state: state,
                 episode: episode,
@@ -2204,6 +2251,53 @@ class _PillGroup extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 4 * scale),
           child: Row(mainAxisSize: MainAxisSize.min, children: children),
+        ),
+      ),
+    );
+  }
+}
+
+class _FullscreenActionPill extends StatelessWidget {
+  const _FullscreenActionPill({required this.action, required this.onTap});
+
+  final PlayerOverlayAction action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: action.active
+          ? const Color(0x33FF4D6D)
+          : context.playerTheme.tonalBackground,
+      borderRadius: BorderRadius.circular(context.playerTheme.pillRadius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                action.icon,
+                size: 18,
+                color: action.active
+                    ? context.playerTheme.progressColor
+                    : Colors.white,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                action.label,
+                style: TextStyle(
+                  color: action.active
+                      ? context.playerTheme.progressColor
+                      : Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -3712,6 +3806,8 @@ class _SettingsPanel extends StatelessWidget {
     required this.onSelectSource,
     required this.onToggleDub,
     required this.onOffsetChanged,
+    this.cinemaMode = false,
+    this.onToggleCinemaMode,
     required this.onInteraction,
   });
 
@@ -3732,6 +3828,8 @@ class _SettingsPanel extends StatelessWidget {
   final Future<void> Function(PlayerSource source) onSelectSource;
   final Future<void> Function(bool enabled) onToggleDub;
   final Future<void> Function(int offsetMs) onOffsetChanged;
+  final bool cinemaMode;
+  final VoidCallback? onToggleCinemaMode;
   final VoidCallback onInteraction;
 
   List<PlayerSource> get _sources => episode?.sources ?? const [];
@@ -4121,6 +4219,18 @@ class _SettingsPanel extends StatelessWidget {
               trailing: _selectedSubtitleLabel(l10n),
               showChevron: true,
               onTap: () => onPage(_SettingsPage.subtitles),
+            ),
+          if (onToggleCinemaMode != null)
+            _MenuRow(
+              icon: Icons.theaters_outlined,
+              title: l10n.playerCinemaMode,
+              trailingWidget: Switch.adaptive(
+                value: cinemaMode,
+                activeTrackColor: Colors.white,
+                activeThumbColor: const Color(0xFF0F0F0F),
+                onChanged: (_) => onToggleCinemaMode?.call(),
+              ),
+              onTap: () => onToggleCinemaMode?.call(),
             ),
           if (_sources.length > 1)
             _MenuRow(

@@ -51,6 +51,9 @@ class PlayerScreen extends StatefulWidget {
     this.systemControls,
     this.onProgressSaved,
     this.labels,
+    this.actions = const [],
+    this.cinemaMode = false,
+    this.onToggleCinemaMode,
   });
 
   final PlayerMediaDetail detail;
@@ -95,6 +98,15 @@ class PlayerScreen extends StatefulWidget {
   /// Optional host overrides for labels in the overlay source picker and the
   /// episode browser group chips/rows.
   final PlayerLabelBuilders? labels;
+
+  /// Extra actions shown in fullscreen above the progress bar.
+  final List<PlayerOverlayAction> actions;
+
+  /// Whether cinematic ambient lighting is enabled.
+  final bool cinemaMode;
+
+  /// Called when the viewer toggles cinema mode from player settings.
+  final VoidCallback? onToggleCinemaMode;
 
   @override
   State<PlayerScreen> createState() => PlayerScreenState();
@@ -678,6 +690,9 @@ class PlayerScreenState extends State<PlayerScreen>
                         onToggleFullscreen: _toggleFullscreen,
                         captionStyles: _captionStyles,
                         labels: widget.labels,
+                        actions: widget.actions,
+                        cinemaMode: widget.cinemaMode,
+                        onToggleCinemaMode: widget.onToggleCinemaMode,
                         videoZoom: _videoZoom,
                         onVideoZoomChanged: _setVideoZoom,
                       ),

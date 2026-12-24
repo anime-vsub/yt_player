@@ -97,6 +97,7 @@
   "playerAudioOriginal": "Audio gốc",
   "playerDubOffsetTitle": "Độ lệch lồng tiếng",
   "playerDubOffsetHelp": "Dương: audio lồng tiếng trễ hơn video. Lưu riêng cho từng tập.",
+  "playerCinemaMode": "Chế độ điện ảnh",
   "playerSettingsTitle": "Cài đặt",
   "playerQualityTitle": "Chất lượng",
   "playerSpeedTitle": "Tốc độ phát",

@@ -1,3 +1,9 @@
+# [0.6.0](https://github.com/anime-vsub/yt_player/compare/v0.5.0...v0.6.0) (2026-12-24)
+
+### Features
+
+* **player:** add fullscreen host actions, cinema mode toggle and ambient off mode
+
 # [0.5.0](https://github.com/anime-vsub/yt_player/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 

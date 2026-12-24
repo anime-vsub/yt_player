@@ -97,6 +97,7 @@
   "playerAudioOriginal": "Original audio",
   "playerDubOffsetTitle": "Dub offset",
   "playerDubOffsetHelp": "Positive: dub audio lags behind the video. Saved per episode.",
+  "playerCinemaMode": "Cinema mode",
   "playerSettingsTitle": "Settings",
   "playerQualityTitle": "Quality",
   "playerSpeedTitle": "Playback speed",
