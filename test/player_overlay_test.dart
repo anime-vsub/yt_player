@@ -35,7 +35,7 @@ PlayerMediaDetail _detail() => const PlayerMediaDetail(
   playableEpisodeCount: 1,
 );
 
-PlayerStateView _state() => PlayerStateView(
+PlayerStateView _state({Storyboard? storyboard}) => PlayerStateView(
   engine: PlaybackEngine.native,
   playing: false,
   duration: const Duration(minutes: 2),
@@ -79,14 +79,16 @@ PlayerStateView _state() => PlayerStateView(
       text: 'Xin chào',
     ),
   ],
-  storyboard: Storyboard(
-    rows: 3,
-    columns: 3,
-    tileWidth: 320,
-    tileHeight: 180,
-    intervalMs: 0,
-    fragments: const [],
-  ),
+  storyboard:
+      storyboard ??
+      Storyboard(
+        rows: 3,
+        columns: 3,
+        tileWidth: 320,
+        tileHeight: 180,
+        intervalMs: 0,
+        fragments: const [],
+      ),
 );
 
 SystemControls _system({
@@ -194,6 +196,58 @@ void main() {
     // Half of a two-minute video.
     expect(find.text('1:00'), findsOneWidget);
     await gesture.removePointer();
+  });
+
+  testWidgets('swiping seek bar up opens the full preview strip', (
+    tester,
+  ) async {
+    final seeks = <Duration>[];
+    await tester.pumpWidget(
+      _host(
+        state: _state(
+          storyboard: Storyboard(
+            rows: 3,
+            columns: 3,
+            tileWidth: 320,
+            tileHeight: 180,
+            intervalMs: 2000,
+            fragments: const ['https://example.test/storyboard.jpg'],
+          ),
+        ),
+        onSeek: (position) async => seeks.add(position),
+      ),
+    );
+    await tester.pump();
+
+    final bar = find.byKey(const ValueKey('player-seek-bar'));
+    final rect = tester.getRect(bar);
+    final gesture = await tester.startGesture(rect.center);
+    await gesture.moveBy(const Offset(0, -20));
+    await gesture.moveBy(const Offset(0, -60));
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('player-seek-preview-strip')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('player-seek-preview-tile-0')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('player-seek-preview-tile-6')),
+      findsOneWidget,
+    );
+
+    await gesture.moveBy(const Offset(140, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('player-seek-preview-strip')),
+      findsNothing,
+    );
+    expect(seeks, isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 400));
   });
 
   testWidgets('settings panel switches quality and turns captions off', (

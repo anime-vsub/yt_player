@@ -22,12 +22,14 @@ export 'src/models/media_metadata.dart';
 export 'src/models/player_models.dart';
 export 'src/models/player_progress.dart';
 export 'src/player/ambient_light.dart';
+export 'src/player/episode_browser.dart';
 export 'src/player/playback_engine.dart';
 export 'src/player/player_controller.dart'
     show PlayerController, PlayerStateView;
 export 'src/player/player_overlay.dart'
     show PlayerOverlay, isCompactPlayerLayout;
 export 'src/player/player_screen.dart' show PlayerScreen, PlayerScreenState;
+export 'src/player/player_season_controller.dart';
 export 'src/player/player_segments.dart';
 export 'src/player/player_zoom.dart';
 export 'src/player/subtitle_cues.dart';

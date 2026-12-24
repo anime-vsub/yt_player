@@ -457,6 +457,26 @@ class PlayerGroup {
           episodes == other.episodes;
 }
 
+/// One selectable season/part (or virtual chunk) shown by the episode browser.
+@immutable
+class PlayerSeason {
+  const PlayerSeason({required this.id, required this.title});
+
+  final String id;
+  final String title;
+
+  @override
+  int get hashCode => id.hashCode ^ title.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlayerSeason &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title;
+}
+
 /// Minimal series metadata shown by the player drawer/header.
 @immutable
 class PlayerMediaCard {
@@ -525,6 +545,7 @@ class PlayerMediaDetail {
     this.director,
     this.cast = const [],
     this.backdrop,
+    this.seasons = const [],
     required this.groups,
     this.playableEpisodeCount = 0,
   });
@@ -538,8 +559,31 @@ class PlayerMediaDetail {
   final String? director;
   final List<String> cast;
   final String? backdrop;
+
+  /// Real seasons (or virtual chunks) in display order. Empty for a single
+  /// flat episode list.
+  final List<PlayerSeason> seasons;
   final List<PlayerGroup> groups;
   final int playableEpisodeCount;
+
+  /// Copy with a different season list/groups while keeping the metadata.
+  PlayerMediaDetail copyWith({
+    List<PlayerSeason>? seasons,
+    List<PlayerGroup>? groups,
+  }) => PlayerMediaDetail(
+    card: card,
+    synopsis: synopsis,
+    genres: genres,
+    country: country,
+    year: year,
+    status: status,
+    director: director,
+    cast: cast,
+    backdrop: backdrop,
+    seasons: seasons ?? this.seasons,
+    groups: groups ?? this.groups,
+    playableEpisodeCount: playableEpisodeCount,
+  );
 
   /// All episodes across groups, de-duplicated by index, ordered by index.
   List<PlayerEpisode> get allEpisodes {
@@ -585,6 +629,7 @@ class PlayerMediaDetail {
       director.hashCode ^
       cast.hashCode ^
       backdrop.hashCode ^
+      seasons.hashCode ^
       groups.hashCode ^
       playableEpisodeCount.hashCode;
 
@@ -602,6 +647,7 @@ class PlayerMediaDetail {
           director == other.director &&
           cast == other.cast &&
           backdrop == other.backdrop &&
+          seasons == other.seasons &&
           groups == other.groups &&
           playableEpisodeCount == other.playableEpisodeCount;
 }

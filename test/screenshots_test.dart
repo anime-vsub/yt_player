@@ -143,7 +143,7 @@ PlayerStateView _state() => PlayerStateView(
     Chapter(startMs: 0, title: 'A new morning'),
     Chapter(startMs: 310000, title: 'The old road'),
   ],
-  heatmap: demoHeatmap(_duration),
+  heatmap: _sampleHeatmap(_duration),
   skipSegments: const [
     SkipSegment(
       kind: SkipSegmentKind.intro,
@@ -152,6 +152,18 @@ PlayerStateView _state() => PlayerStateView(
     ),
   ],
 );
+
+List<HeatmapPoint> _sampleHeatmap(Duration duration, {int buckets = 40}) {
+  final totalMs = duration.inMilliseconds;
+  return [
+    for (var i = 0; i < buckets; i++)
+      HeatmapPoint(
+        startMs: totalMs * i ~/ buckets,
+        endMs: totalMs * (i + 1) ~/ buckets,
+        value: 0.35 + 0.55 * ((i * 7) % buckets) / buckets,
+      ),
+  ];
+}
 
 SystemControls _system() => SystemControls(
   readVolume: () async => 0.82,

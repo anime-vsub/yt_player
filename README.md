@@ -5,9 +5,9 @@
 
 Cross-platform Flutter video player package for Android, iOS, Linux, macOS,
 Windows and web. It plays arbitrary HLS/MP4 sources with `media_kit` on every
-platform, plays YouTube watch URLs through the host-provided resolver on
-desktop or a WebView IFrame on mobile/macOS/web, and exposes a configurable
-YouTube-style control overlay.
+platform, plays YouTube watch URLs through the host-provided resolver on every
+platform (hosts may back mobile with an in-process yt-dlp engine and desktop
+with a Rust resolver), and exposes a configurable YouTube-style control overlay.
 
 The package is published on pub.dev as `yt_player_kit` (repository: `anime-vsub/yt_player`). It is independent of Riverpod and any host application theme. It
 ships generated ARB localizations (`YtPlayerLocalizations`, English/Vietnamese)
@@ -100,8 +100,7 @@ PlayerScreen(
   every platform, with optional headers, referer/user-agent, dub audio track,
   speed hints, subtitles, storyboard, chapters and heatmap.
 - `PlayerSource.youtube(videoId, url: ...)` — resolved to plain streams by the
-  host's `PlayerServices.mediaResolver` on desktop, or embedded in a WebView
-  IFrame on Android/iOS/macOS.
+  host's `PlayerServices.mediaResolver`, with no browser or WebView fallback.
 - `PlayerSource.embed(url)` — external-only fallback view.
 - `PlayerSource.fromUrl(url, ...)` — infers HLS, direct MP4, YouTube or embed
   from a URL.
@@ -126,13 +125,26 @@ PlayerScreen(
 Overrides are merged over `PlayerServices.rust()`, which supplies the package's
 ambient palette/frame analysis callbacks.
 
+### Seasons and virtual chunks
+
+`PlayerMediaDetail.seasons` lists real seasons (`PlayerSeason(id, title)`) and
+`PlayerServices.seasonEpisodesLoader` fetches one season's episode groups on
+demand. Sources with a single flat list leave `seasons` empty; the player
+synthesizes a fallback season around `groups`. Any season longer than 50
+episodes is split into local virtual chunks (`<id>#0`, `<id>#1`, …) without
+network calls. The reusable `EpisodeBrowser` widget powers the player drawer
+(including fullscreen) and host bottom sheets with season chips, a vertical
+season picker, group chips, search, sort, grid/list views and skeleton, empty
+and error states.
+
 ## Customization
 
 `PlayerScreen` accepts:
 
 | Parameter | Description |
 | --- | --- |
-| `services` | `PlayerServices` callbacks (`mediaResolver`, `subtitleFetcher`, `ambientAnalyzer`, `ambientFrameEncoder`). Ambient analysis defaults to the package Rust core; the host supplies media resolution and subtitle fetching. |
+| `services` | `PlayerServices` callbacks (`mediaResolver`, `subtitleFetcher`, `seasonEpisodesLoader`, `ambientAnalyzer`, `ambientFrameEncoder`). Ambient analysis defaults to the package Rust core; the host supplies media resolution, subtitle fetching and optional per-season episode loading. |
+| `seasonController` | Optional shared `PlayerSeasonController` so the host detail page and the player drawer share season cache, virtual 50-episode chunks and loading state. |
 | `progress` | `PlayerProgressDelegate` for autoplay, offsets, watched-through and checkpoints (`MemoryPlayerProgressDelegate` by default). |
 | `captionStyles` | Shared `CaptionStyleStore` for persisted subtitle appearance (palette, size up to 400%, edge style, background/window opacity). |
 | `theme` | `PlayerTheme` color/radius tokens; also provided through `PlayerConfigScope` and `context.playerTheme`. |

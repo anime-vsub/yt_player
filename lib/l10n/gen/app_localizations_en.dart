@@ -373,4 +373,48 @@ class YtPlayerLocalizationsEn extends YtPlayerLocalizations {
   String playerTitleEpisodeCount(int number) {
     return 'Episode $number';
   }
+
+  @override
+  String get episodeSearchHint => 'Search by episode number…';
+
+  @override
+  String get episodesEmpty => 'No episodes in this season yet';
+
+  @override
+  String get episodesEmptySearch => 'No episodes match your search';
+
+  @override
+  String get episodesLoadErrorTitle => 'Could not load the episode list';
+
+  @override
+  String seasonPickerTitle(int count) {
+    return 'Choose a season ($count)';
+  }
+
+  @override
+  String get seasonFallbackFull => 'Full Season';
+
+  @override
+  String get cdSeasonList => 'Season list';
+
+  @override
+  String get cdSort => 'Sort';
+
+  @override
+  String get cdToggleView => 'Change view';
+
+  @override
+  String virtualSeasonTitle(String first, String last) {
+    return 'Episodes $first-$last';
+  }
+
+  @override
+  String get episodesLoadErrorGeneric => 'Check your connection and try again.';
+
+  @override
+  String get seasonEpisodesUnavailable =>
+      'This source does not provide episode lists for other seasons.';
+
+  @override
+  String get playerSeekPreviewHint => 'Drag to choose a frame';
 }

@@ -179,5 +179,35 @@
         "type": "int"
       }
     }
-  }
+  },
+  "episodeSearchHint": "Search by episode number…",
+  "episodesEmpty": "No episodes in this season yet",
+  "episodesEmptySearch": "No episodes match your search",
+  "episodesLoadErrorTitle": "Could not load the episode list",
+  "seasonPickerTitle": "Choose a season ({count})",
+  "seasonFallbackFull": "Full Season",
+  "cdSeasonList": "Season list",
+  "cdSort": "Sort",
+  "cdToggleView": "Change view",
+  "@seasonPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "virtualSeasonTitle": "Episodes {first}-{last}",
+  "episodesLoadErrorGeneric": "Check your connection and try again.",
+  "seasonEpisodesUnavailable": "This source does not provide episode lists for other seasons.",
+  "@virtualSeasonTitle": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSeekPreviewHint": "Drag to choose a frame"
 }

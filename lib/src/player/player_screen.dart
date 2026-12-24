@@ -10,7 +10,6 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../core/caption_style.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../core/player_l10n.dart';
-import '../core/player_helpers.dart';
 import '../core/player_error_view.dart';
 import '../core/player_theme.dart';
 import '../models/player_progress.dart';
@@ -20,9 +19,11 @@ import '../core/system_controls.dart';
 
 import 'ambient_light.dart';
 import 'browser_fullscreen.dart';
+import 'episode_browser.dart';
 import 'playback_engine.dart';
 import 'player_controller.dart';
 import 'player_overlay.dart';
+import 'player_season_controller.dart';
 import 'player_zoom.dart';
 import 'youtube_view.dart';
 
@@ -40,6 +41,7 @@ class PlayerScreen extends StatefulWidget {
     required this.episodeIndex,
     this.startAtMs = 0,
     this.embedded = false,
+    this.seasonController,
     this.onEpisodeChanged,
     this.ambient,
     this.services,
@@ -60,6 +62,11 @@ class PlayerScreen extends StatefulWidget {
 
   /// Keeps the detail page's episode grid in sync with playback/auto-next.
   final void Function(int groupIndex, int episodeIndex)? onEpisodeChanged;
+
+  /// Shared season/episode cache. Hosts that render seasons on the detail page
+  /// pass their controller so both surfaces stay in sync; when null the player
+  /// creates and disposes its own from [detail] and the injected services.
+  final PlayerSeasonController? seasonController;
 
   /// Shared ambient-light state owned by the detail page so its hero glow and
   /// the in-player edge glow animate from the same sampled frame colors. When
@@ -102,8 +109,12 @@ class PlayerScreenState extends State<PlayerScreen>
   late final AmbientLightController _ambient;
   late final bool _ownsAmbient;
   late PlayerController _controller;
+  late PlayerSeasonController _seasons;
+  bool _seasonsBound = false;
+  bool _ownsSeasons = false;
   late int _groupIndex;
   late int _episodeIndex;
+  PlayerEpisode? _playingEpisode;
 
   StreamSubscription<Object?>? _completedSub;
   bool _drawerOpen = false;
@@ -116,8 +127,16 @@ class PlayerScreenState extends State<PlayerScreen>
   YtPlayerLocalizations _l10n = lookupYtPlayerLocalizations(const Locale('en'));
   double _videoZoom = kMinPlayerZoom;
 
+  PlayerMediaDetail get _currentDetail => _seasons.currentDetail;
+
   PlayerEpisode? get _episode =>
-      widget.detail.episodeAt(_groupIndex, _episodeIndex);
+      _playingEpisode ?? _currentDetail.episodeAt(_groupIndex, _episodeIndex);
+
+  int get _displayGroupIndex {
+    final count = _currentDetail.groups.length;
+    if (count == 0) return 0;
+    return _groupIndex.clamp(0, count - 1);
+  }
 
   @override
   void initState() {
@@ -127,6 +146,12 @@ class PlayerScreenState extends State<PlayerScreen>
         ? 0
         : widget.groupIndex.clamp(0, widget.detail.groups.length - 1);
     _episodeIndex = widget.episodeIndex;
+    _playingEpisode =
+        widget.seasonController?.currentDetail.episodeAt(
+          _groupIndex,
+          _episodeIndex,
+        ) ??
+        widget.detail.episodeAt(_groupIndex, _episodeIndex);
     _services = resolvePlayerServices(widget.services);
     _progress = widget.progress ?? MemoryPlayerProgressDelegate();
     _autoplayEnabled = _progress.autoplayEnabled;
@@ -155,6 +180,12 @@ class PlayerScreenState extends State<PlayerScreen>
     super.didChangeDependencies();
     _l10n = context.playerL10n;
     _controller.l10n = _l10n;
+    if (!_seasonsBound) {
+      _seasonsBound = true;
+      _seasons = _createSeasonsController();
+      _seasons.addListener(_onSeasonsChanged);
+      _playingEpisode ??= _currentDetail.episodeAt(_groupIndex, _episodeIndex);
+    }
     unawaited(
       _ambient.preparePoster(
         widget.detail.card.poster ?? widget.detail.backdrop,
@@ -166,9 +197,56 @@ class PlayerScreenState extends State<PlayerScreen>
     }
   }
 
+  PlayerSeasonController _createSeasonsController() {
+    final shared = widget.seasonController;
+    if (shared != null) {
+      _ownsSeasons = false;
+      return shared;
+    }
+    _ownsSeasons = true;
+    return PlayerSeasonController(
+      detail: widget.detail,
+      loader: _services.seasonEpisodesLoader,
+      fallbackTitle: () => _l10n.seasonFallbackFull,
+      virtualTitle: (first, last) => _l10n.virtualSeasonTitle(first, last),
+      unavailableMessage: () => _l10n.seasonEpisodesUnavailable,
+      initialGroupIndex: _groupIndex,
+      initialEpisodeIndex: _episodeIndex,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant PlayerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.seasonController != widget.seasonController &&
+        _seasonsBound) {
+      _seasons.removeListener(_onSeasonsChanged);
+      if (_ownsSeasons) _seasons.dispose();
+      _seasons = _createSeasonsController();
+      _seasons.addListener(_onSeasonsChanged);
+      _playingEpisode ??= _currentDetail.episodeAt(_groupIndex, _episodeIndex);
+    }
+  }
+
+  void _onSeasonsChanged() {
+    if (!mounted) return;
+    final groups = _seasons.currentGroups;
+    setState(() {
+      if (groups.isEmpty) {
+        _groupIndex = 0;
+      } else if (_groupIndex < 0 || _groupIndex >= groups.length) {
+        _groupIndex = groups.length - 1;
+      }
+    });
+  }
+
   @override
   void dispose() {
     _disposing = true;
+    if (_seasonsBound) {
+      _seasons.removeListener(_onSeasonsChanged);
+      if (_ownsSeasons) _seasons.dispose();
+    }
     WidgetsBinding.instance.removeObserver(this);
     if (_fullscreen) {
       if (widget.embedded) _fullscreenPortal.hide();
@@ -323,9 +401,12 @@ class PlayerScreenState extends State<PlayerScreen>
 
   void _autoNext() {
     if (!_autoplayEnabled) return;
-    final next = widget.detail.nextEpisode(_groupIndex, _episodeIndex);
+    final next = _seasons.nextEpisodeAcrossChunks(
+      _displayGroupIndex,
+      _episodeIndex,
+    );
     if (next == null) return;
-    _selectEpisode(next, groupIndex: _groupIndex);
+    _selectEpisode(next.episode, groupIndex: next.groupIndex);
   }
 
   void _toggleAutoplay() {
@@ -346,18 +427,16 @@ class PlayerScreenState extends State<PlayerScreen>
     int? groupIndex,
     int startAtMs = 0,
   }) async {
-    if (groupIndex != null && groupIndex != _groupIndex) {
-      setState(() {
-        _groupIndex = groupIndex;
-        _episodeIndex = episode.index;
-        _videoZoom = kMinPlayerZoom;
-      });
-    } else {
-      setState(() {
-        _episodeIndex = episode.index;
-        _videoZoom = kMinPlayerZoom;
-      });
-    }
+    final groupCount = _currentDetail.groups.length;
+    final nextGroup =
+        groupIndex ??
+        (groupCount == 0 ? 0 : _groupIndex.clamp(0, groupCount - 1));
+    setState(() {
+      _playingEpisode = episode;
+      _groupIndex = nextGroup;
+      _episodeIndex = episode.index;
+      _videoZoom = kMinPlayerZoom;
+    });
     widget.onEpisodeChanged?.call(_groupIndex, _episodeIndex);
     await _loadCurrent(startAtMs: startAtMs);
     // Keep the resume point (or zero for a fresh episode) instead of clobbering
@@ -496,6 +575,8 @@ class PlayerScreenState extends State<PlayerScreen>
   }) {
     final state = _controller.state;
     final episode = _episode;
+    final currentDetail = _currentDetail;
+    final displayGroupIndex = _displayGroupIndex;
     final source = _controller.source;
     final base = MediaQuery.of(context);
 
@@ -568,9 +649,10 @@ class PlayerScreenState extends State<PlayerScreen>
                           },
                         ),
                       PlayerOverlay(
-                        detail: widget.detail,
-                        groupIndex: _groupIndex,
+                        detail: currentDetail,
+                        groupIndex: displayGroupIndex,
                         episodeIndex: _episodeIndex,
+                        episode: _playingEpisode ?? episode,
                         state: state,
                         selectedSourceUrl: _controller.source?.url,
                         drawerOpen: _drawerOpen,
@@ -607,12 +689,22 @@ class PlayerScreenState extends State<PlayerScreen>
                       ),
                       _EpisodeDrawer(
                         open: _drawerOpen,
-                        detail: widget.detail,
-                        groupIndex: _groupIndex,
+                        detail: currentDetail,
+                        controller: _seasons,
+                        groupIndex: displayGroupIndex,
                         episodeIndex: _episodeIndex,
                         watchedThrough: watchedThrough,
+                        posterUrl:
+                            widget.detail.card.poster ?? widget.detail.backdrop,
+                        episodeProgress: (episode) =>
+                            _progress.episodeProgressFraction(
+                              widget.detail.card.id,
+                              episode.index,
+                            ),
                         onClose: () => setState(() => _drawerOpen = false),
-                        onSelect: (episode, group) {
+                        onGroupSelected: (group) =>
+                            setState(() => _groupIndex = group),
+                        onSelect: (group, episode) {
                           setState(() => _drawerOpen = false);
                           _selectEpisode(episode, groupIndex: group);
                         },
@@ -645,8 +737,13 @@ class PlayerScreenState extends State<PlayerScreen>
         _adjustVolume(-0.05),
     const SingleActivator(LogicalKeyboardKey.keyM): _toggleMute,
     const SingleActivator(LogicalKeyboardKey.keyN): () {
-      final next = widget.detail.nextEpisode(_groupIndex, _episodeIndex);
-      if (next != null) _selectEpisode(next);
+      final next = _seasons.nextEpisodeAcrossChunks(
+        _displayGroupIndex,
+        _episodeIndex,
+      );
+      if (next != null) {
+        _selectEpisode(next.episode, groupIndex: next.groupIndex);
+      }
     },
     const SingleActivator(LogicalKeyboardKey.keyC): () {
       _controller.toggleSubtitles();
@@ -799,44 +896,55 @@ class _ExternalStage extends StatelessWidget {
   }
 }
 
-/// Right-hand YouTube-style playlist panel listing every group and episode.
+/// Right-hand panel with the shared season/episode browser (season chips,
+/// search, sort, grid/list and vertical season picker). Used in windowed and
+/// fullscreen surfaces alike because both mount the same stage stack.
 class _EpisodeDrawer extends StatelessWidget {
   const _EpisodeDrawer({
     required this.open,
     required this.detail,
+    required this.controller,
     required this.groupIndex,
     required this.episodeIndex,
     required this.watchedThrough,
+    required this.posterUrl,
+    required this.episodeProgress,
     required this.onClose,
+    required this.onGroupSelected,
     required this.onSelect,
   });
 
   final bool open;
   final PlayerMediaDetail detail;
+  final PlayerSeasonController controller;
   final int groupIndex;
   final int episodeIndex;
   final int watchedThrough;
+  final String? posterUrl;
+  final double Function(PlayerEpisode episode) episodeProgress;
   final VoidCallback onClose;
-  final void Function(PlayerEpisode episode, int groupIndex) onSelect;
+  final ValueChanged<int> onGroupSelected;
+  final void Function(int groupIndex, PlayerEpisode episode) onSelect;
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final compact = isCompactPlayerLayout(size);
-    final panelWidth = compact ? math.min(size.width * 0.92, 380.0) : 388.0;
-    final group = detail.groups[groupIndex];
-    final cover = sizedPoster(
-      detail.backdrop ?? detail.card.poster,
-      width: 240,
-    );
-    final title = (detail.card.titleVn?.isNotEmpty ?? false)
-        ? detail.card.titleVn!
-        : detail.card.title;
-    final total = group.episodes.length;
-    final currentNumber =
-        group.episodes.indexWhere((e) => e.index == episodeIndex) + 1;
+    final panelWidth = compact ? math.min(size.width, 420.0) : 388.0;
+    final groups = controller.currentGroups;
+    final safeGroup = groups.isEmpty
+        ? 0
+        : groupIndex.clamp(0, groups.length - 1);
+    final group = groups.isEmpty ? null : groups[safeGroup];
+    final title = detail.card.displayTitle;
+    final total = group?.episodes.length ?? 0;
+    final currentNumber = group == null
+        ? 0
+        : group.episodes.indexWhere((e) => e.index == episodeIndex) + 1;
     final l10n = context.playerL10n;
     final palette = context.playerTheme;
+    final sideInset = compact ? 0.0 : 12.0;
+    final pad = compact ? 14.0 : 12.0;
 
     final panel = GestureDetector(
       onTap: () {},
@@ -862,7 +970,6 @@ class _EpisodeDrawer extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // YouTube playlist header: #212121 on a #0F0F0F body.
                 Container(
                   color: palette.drawerHeader,
                   padding: const EdgeInsets.fromLTRB(16, 12, 4, 10),
@@ -923,77 +1030,26 @@ class _EpisodeDrawer extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (detail.groups.length > 1)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
-                    child: SizedBox(
-                      height: 32,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: detail.groups.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (context, index) {
-                          final selected = index == groupIndex;
-                          final item = detail.groups[index];
-                          return Material(
-                            color: selected
-                                ? palette.drawerActiveBackground
-                                : palette.drawerChip,
-                            borderRadius: BorderRadius.circular(8),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: () => onSelect(item.episodes.first, index),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    item.displayNameSync,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                      color: selected
-                                          ? palette.drawerActiveForeground
-                                          : palette.drawerText,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
                 Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.only(top: 4, bottom: 4),
-                    itemCount: group.episodes.length,
-                    itemBuilder: (context, index) {
-                      final episode = group.episodes[index];
-                      final active = episode.index == episodeIndex;
-                      final playable = episode.sources.isNotEmpty;
-                      final watched =
-                          episode.index <= watchedThrough && !active;
-                      final byline = (episode.title?.isNotEmpty ?? false)
-                          ? episode.title!
-                          : episode.sources.length > 1
-                          ? l10n.drawerSourceCount(episode.sources.length)
-                          : group.displayNameSync;
-                      return _PlaylistRow(
-                        episode: episode,
-                        position: index,
-                        active: active,
-                        watched: watched,
-                        playable: playable,
-                        coverUrl: cover,
-                        byline: byline,
-                        onTap: playable
-                            ? () => onSelect(episode, groupIndex)
-                            : null,
-                      );
-                    },
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(pad, 12, pad, 0),
+                    child: EpisodeBrowser(
+                      seasons: controller.effectiveSeasons,
+                      selectedSeasonId: controller.selectedSeasonId,
+                      onSeasonSelected: controller.selectSeason,
+                      groups: groups,
+                      selectedGroupIndex: safeGroup,
+                      onGroupSelected: onGroupSelected,
+                      activeEpisodeIndex: episodeIndex,
+                      activeGroupIndex: safeGroup,
+                      watchedThrough: watchedThrough,
+                      posterUrl: posterUrl,
+                      episodeProgress: episodeProgress,
+                      loading: controller.loading,
+                      error: controller.error,
+                      onRetry: controller.retry,
+                      onSelectEpisode: onSelect,
+                    ),
                   ),
                 ),
               ],
@@ -1008,245 +1064,52 @@ class _EpisodeDrawer extends StatelessWidget {
     return Positioned.fill(
       child: IgnorePointer(
         ignoring: !open,
-        child: ExcludeSemantics(
+        child: ExcludeFocus(
           excluding: !open,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0, end: open ? 1 : 0),
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, t, _) {
-                    if (t == 0) return const SizedBox.shrink();
-                    return GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onClose,
-                      child: ClipRect(
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(
-                            sigmaX: 16 * t,
-                            sigmaY: 16 * t,
-                          ),
-                          child: ColoredBox(
-                            color: Colors.black.withValues(alpha: 0.42 * t),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: compact ? EdgeInsets.zero : const EdgeInsets.all(12),
-                  child: AnimatedSlide(
-                    offset: open ? Offset.zero : const Offset(1.25, 0),
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
-                    child: panel,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One row in the playlist panel: 24px index column, 100x56 cover, 14px title
-/// and 12px byline, matching YouTube's measured playlist item metrics.
-class _PlaylistRow extends StatelessWidget {
-  const _PlaylistRow({
-    required this.episode,
-    required this.position,
-    required this.active,
-    required this.watched,
-    required this.playable,
-    required this.coverUrl,
-    required this.byline,
-    required this.onTap,
-  });
-
-  final PlayerEpisode episode;
-  final int position;
-  final bool active;
-  final bool watched;
-  final bool playable;
-  final String? coverUrl;
-  final String byline;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.playerTheme;
-    final secondary = palette.drawerTextMuted;
-    return Material(
-      color: active ? palette.drawerSelectedRow : Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        hoverColor: Colors.white.withValues(alpha: 0.06),
-        highlightColor: Colors.white.withValues(alpha: 0.06),
-        splashColor: Colors.white.withValues(alpha: 0.06),
-        child: Opacity(
-          opacity: playable ? 1 : 0.38,
-          child: Container(
-            height: 74,
-            padding: const EdgeInsets.fromLTRB(0, 8, 8, 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: ExcludeSemantics(
+            excluding: !open,
+            child: Stack(
               children: [
-                SizedBox(
-                  width: 24,
-                  height: 62,
-                  child: Center(
-                    child: active
-                        ? Icon(
-                            Icons.play_arrow_rounded,
-                            size: 14,
-                            color: palette.drawerText,
-                          )
-                        : watched
-                        ? Icon(Icons.check_rounded, size: 14, color: secondary)
-                        : Text(
-                            '${position + 1}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.5,
-                              color: secondary,
+                Positioned.fill(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: open ? 1 : 0),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, _) {
+                      if (t == 0) return const SizedBox.shrink();
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onClose,
+                        child: ClipRect(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(
+                              sigmaX: 16 * t,
+                              sigmaY: 16 * t,
+                            ),
+                            child: ColoredBox(
+                              color: Colors.black.withValues(alpha: 0.42 * t),
                             ),
                           ),
+                        ),
+                      );
+                    },
                   ),
                 ),
-                SizedBox(
-                  width: 100,
-                  height: 56,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: (coverUrl == null || coverUrl!.isEmpty)
-                            ? const _CoverPlaceholder()
-                            : Image.network(
-                                coverUrl!,
-                                fit: BoxFit.cover,
-                                gaplessPlayback: true,
-                                errorBuilder: (_, _, _) =>
-                                    const _CoverPlaceholder(),
-                              ),
-                      ),
-                      if (active)
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.28),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.graphic_eq_rounded,
-                                size: 22,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (watched)
-                        Positioned(
-                          right: 4,
-                          bottom: 4,
-                          child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.72),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              size: 12,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      if (!playable)
-                        const Center(
-                          child: Icon(
-                            Icons.lock_outline_rounded,
-                            size: 18,
-                            color: Colors.white70,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
+                Align(
+                  alignment: Alignment.centerRight,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          episode.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            height: 20 / 15,
-                            fontWeight: FontWeight.w500,
-                            color: active ? Colors.white : palette.drawerText,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          byline,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 18 / 13,
-                            color: secondary,
-                          ),
-                        ),
-                      ],
+                    padding: EdgeInsets.all(sideInset),
+                    child: AnimatedSlide(
+                      offset: open ? Offset.zero : const Offset(1.25, 0),
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      child: panel,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CoverPlaceholder extends StatelessWidget {
-  const _CoverPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.playerTheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            palette.drawerCoverPlaceholder,
-            palette.drawerCoverPlaceholderDark,
-          ],
-        ),
-      ),
-      child: Center(
-        child: Icon(
-          Icons.movie_outlined,
-          size: 20,
-          color: palette.drawerCoverIcon,
         ),
       ),
     );

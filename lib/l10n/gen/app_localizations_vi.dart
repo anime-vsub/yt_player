@@ -357,4 +357,48 @@ class YtPlayerLocalizationsVi extends YtPlayerLocalizations {
   String playerTitleEpisodeCount(int number) {
     return 'Tập $number';
   }
+
+  @override
+  String get episodeSearchHint => 'Tìm theo số tập…';
+
+  @override
+  String get episodesEmpty => 'Season này chưa có tập nào';
+
+  @override
+  String get episodesEmptySearch => 'Không tìm thấy tập nào khớp với từ khóa';
+
+  @override
+  String get episodesLoadErrorTitle => 'Không thể tải danh sách tập';
+
+  @override
+  String seasonPickerTitle(int count) {
+    return 'Chọn phần ($count)';
+  }
+
+  @override
+  String get seasonFallbackFull => 'Toàn bộ mùa';
+
+  @override
+  String get cdSeasonList => 'Danh sách phần';
+
+  @override
+  String get cdSort => 'Sắp xếp';
+
+  @override
+  String get cdToggleView => 'Đổi kiểu hiển thị';
+
+  @override
+  String virtualSeasonTitle(String first, String last) {
+    return 'Tập $first-$last';
+  }
+
+  @override
+  String get episodesLoadErrorGeneric => 'Kiểm tra kết nối rồi thử lại.';
+
+  @override
+  String get seasonEpisodesUnavailable =>
+      'Nguồn này không cung cấp danh sách tập cho các phần khác.';
+
+  @override
+  String get playerSeekPreviewHint => 'Kéo để chọn khung hình';
 }

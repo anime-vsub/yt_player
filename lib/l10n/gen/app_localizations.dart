@@ -739,6 +739,84 @@ abstract class YtPlayerLocalizations {
   /// In en, this message translates to:
   /// **'Episode {number}'**
   String playerTitleEpisodeCount(int number);
+
+  /// No description provided for @episodeSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by episode number…'**
+  String get episodeSearchHint;
+
+  /// No description provided for @episodesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes in this season yet'**
+  String get episodesEmpty;
+
+  /// No description provided for @episodesEmptySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes match your search'**
+  String get episodesEmptySearch;
+
+  /// No description provided for @episodesLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the episode list'**
+  String get episodesLoadErrorTitle;
+
+  /// No description provided for @seasonPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a season ({count})'**
+  String seasonPickerTitle(int count);
+
+  /// No description provided for @seasonFallbackFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Season'**
+  String get seasonFallbackFull;
+
+  /// No description provided for @cdSeasonList.
+  ///
+  /// In en, this message translates to:
+  /// **'Season list'**
+  String get cdSeasonList;
+
+  /// No description provided for @cdSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get cdSort;
+
+  /// No description provided for @cdToggleView.
+  ///
+  /// In en, this message translates to:
+  /// **'Change view'**
+  String get cdToggleView;
+
+  /// No description provided for @virtualSeasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes {first}-{last}'**
+  String virtualSeasonTitle(String first, String last);
+
+  /// No description provided for @episodesLoadErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get episodesLoadErrorGeneric;
+
+  /// No description provided for @seasonEpisodesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This source does not provide episode lists for other seasons.'**
+  String get seasonEpisodesUnavailable;
+
+  /// No description provided for @playerSeekPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to choose a frame'**
+  String get playerSeekPreviewHint;
 }
 
 class _YtPlayerLocalizationsDelegate

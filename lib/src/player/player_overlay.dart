@@ -54,6 +54,7 @@ class PlayerOverlay extends StatefulWidget {
     required this.detail,
     required this.groupIndex,
     required this.episodeIndex,
+    this.episode,
     required this.state,
     required this.drawerOpen,
     required this.onToggleDrawer,
@@ -85,6 +86,10 @@ class PlayerOverlay extends StatefulWidget {
   final PlayerMediaDetail detail;
   final int groupIndex;
   final int episodeIndex;
+
+  /// Explicit playing episode when the selected season list no longer contains
+  /// it (season browsing while the current episode keeps playing).
+  final PlayerEpisode? episode;
   final PlayerStateView state;
   final bool drawerOpen;
   final VoidCallback onToggleDrawer;
@@ -177,6 +182,7 @@ class _PlayerOverlayState extends State<PlayerOverlay> {
   Timer? _suppressTapTimer;
 
   PlayerEpisode? get _episode =>
+      widget.episode ??
       widget.detail.episodeAt(widget.groupIndex, widget.episodeIndex);
 
   @override
@@ -205,7 +211,8 @@ class _PlayerOverlayState extends State<PlayerOverlay> {
       _captionStyles = widget.captionStyles ?? CaptionStyleStore();
       _captionStyles.addListener(_onCaptionStyleChanged);
     }
-    if (oldWidget.episodeIndex != widget.episodeIndex) {
+    if (oldWidget.episodeIndex != widget.episodeIndex ||
+        oldWidget.episode != widget.episode) {
       _dismissedSkipSegments.clear();
       _suppressTapTimer?.cancel();
       _pointers.clear();
@@ -2577,9 +2584,85 @@ class _SeekBar extends StatefulWidget {
 
 class _SeekBarState extends State<_SeekBar> {
   double? _hoverFraction;
+  bool _expandedPreview = false;
+  double _verticalDragDistance = 0;
+  double? _verticalStartFraction;
+  double _expandedFraction = 0;
+
+  bool get _hasPreviewData {
+    final board = widget.storyboard;
+    return board != null && board.fragments.isNotEmpty;
+  }
 
   double _fractionAt(Offset local, double width) =>
       (local.dx / math.max(width, 1)).clamp(0.0, 1.0);
+
+  double? _fractionAtGlobal(Offset global) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    final local = box.globalToLocal(global);
+    return (local.dx / math.max(box.size.width, 1)).clamp(0.0, 1.0);
+  }
+
+  void _onPreviewVerticalStart(DragStartDetails details) {
+    if (!_hasPreviewData) return;
+    _verticalDragDistance = 0;
+    _verticalStartFraction =
+        _fractionAtGlobal(details.globalPosition) ?? widget.state.progress;
+  }
+
+  void _onPreviewVerticalUpdate(DragUpdateDetails details) {
+    if (!_hasPreviewData) return;
+    _verticalDragDistance += details.delta.dy;
+    if (!_expandedPreview && _verticalDragDistance < -28) {
+      final fraction = _verticalStartFraction ?? widget.state.progress;
+      _expandedFraction = fraction;
+      widget.onScrubStart();
+      widget.onScrubUpdate(fraction);
+      widget.onTimelineHoverChanged(true);
+      setState(() {
+        _expandedPreview = true;
+        _hoverFraction = fraction;
+      });
+    }
+    if (!_expandedPreview) return;
+    final fraction = _fractionAtGlobal(details.globalPosition);
+    if (fraction == null) return;
+    _expandedFraction = fraction;
+    widget.onScrubUpdate(fraction);
+    setState(() => _hoverFraction = fraction);
+  }
+
+  void _onPreviewVerticalEnd(DragEndDetails details) {
+    if (!_expandedPreview) {
+      _verticalDragDistance = 0;
+      _verticalStartFraction = null;
+      return;
+    }
+    final fraction = _expandedFraction.clamp(0.0, 1.0);
+    _verticalDragDistance = 0;
+    _verticalStartFraction = null;
+    widget.onScrubEnd();
+    widget.onTimelineHoverChanged(false);
+    setState(() {
+      _expandedPreview = false;
+      _hoverFraction = null;
+    });
+    widget.onSeek(widget.state.duration * fraction);
+  }
+
+  void _onPreviewVerticalCancel() {
+    _verticalDragDistance = 0;
+    _verticalStartFraction = null;
+    if (_expandedPreview) {
+      widget.onScrubEnd();
+      widget.onTimelineHoverChanged(false);
+      setState(() {
+        _expandedPreview = false;
+        _hoverFraction = null;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2594,11 +2677,14 @@ class _SeekBarState extends State<_SeekBar> {
             ? (widget.state.buffered.inMilliseconds / duration.inMilliseconds)
                   .clamp(0.0, 1.0)
             : 0.0;
-        final previewFraction = widget.scrubbing
+        final expanded = _expandedPreview && _hasPreviewData;
+        final previewFraction = expanded
+            ? _hoverFraction ?? widget.scrubPosition.clamp(0.0, 1.0)
+            : widget.scrubbing
             ? widget.scrubPosition.clamp(0.0, 1.0)
             : _hoverFraction;
         final previewPosition = duration * (previewFraction ?? progress);
-        final showKnob = _hoverFraction != null || widget.scrubbing;
+        final showKnob = _hoverFraction != null || widget.scrubbing || expanded;
         final scale = widget.scale;
         // YouTube storyboard preview is ~240x136 at desktop player widths.
         final previewWidth =
@@ -2626,7 +2712,7 @@ class _SeekBarState extends State<_SeekBar> {
           key: const ValueKey('player-seek-bar'),
           cursor: SystemMouseCursors.click,
           onHover: (event) {
-            if (widget.scrubbing) return;
+            if (widget.scrubbing || expanded) return;
             final next = _fractionAt(event.localPosition, width);
             if (_hoverFraction == null) {
               widget.onTimelineHoverChanged(true);
@@ -2636,7 +2722,7 @@ class _SeekBarState extends State<_SeekBar> {
             }
           },
           onExit: (_) {
-            if (!widget.scrubbing && _hoverFraction != null) {
+            if (!widget.scrubbing && !expanded && _hoverFraction != null) {
               widget.onTimelineHoverChanged(false);
               setState(() => _hoverFraction = null);
             }
@@ -2646,7 +2732,7 @@ class _SeekBarState extends State<_SeekBar> {
             onTapUp: (details) {
               final fraction = _fractionAt(details.localPosition, width);
               widget.onSeek(duration * fraction);
-              if (!widget.scrubbing) {
+              if (!widget.scrubbing && !expanded) {
                 setState(() => _hoverFraction = fraction);
               }
             },
@@ -2654,23 +2740,47 @@ class _SeekBarState extends State<_SeekBar> {
               final fraction = _fractionAt(details.localPosition, width);
               widget.onScrubStart();
               widget.onScrubUpdate(fraction);
-              setState(() => _hoverFraction = fraction);
+              setState(() {
+                _hoverFraction = fraction;
+                _expandedFraction = fraction;
+              });
             },
             onHorizontalDragUpdate: (details) {
               final fraction = _fractionAt(details.localPosition, width);
               widget.onScrubUpdate(fraction);
+              _expandedFraction = fraction;
               setState(() => _hoverFraction = fraction);
             },
             onHorizontalDragEnd: (_) {
               final fraction = widget.scrubPosition.clamp(0.0, 1.0);
               widget.onScrubEnd();
+              if (expanded) {
+                widget.onTimelineHoverChanged(false);
+                setState(() {
+                  _expandedPreview = false;
+                  _hoverFraction = null;
+                });
+              }
               widget.onSeek(duration * fraction);
             },
             onHorizontalDragCancel: () {
               widget.onScrubEnd();
               widget.onTimelineHoverChanged(false);
-              setState(() => _hoverFraction = null);
+              setState(() {
+                _expandedPreview = false;
+                _hoverFraction = null;
+              });
             },
+            onVerticalDragStart: _hasPreviewData
+                ? _onPreviewVerticalStart
+                : null,
+            onVerticalDragUpdate: _hasPreviewData
+                ? _onPreviewVerticalUpdate
+                : null,
+            onVerticalDragEnd: _hasPreviewData ? _onPreviewVerticalEnd : null,
+            onVerticalDragCancel: _hasPreviewData
+                ? _onPreviewVerticalCancel
+                : null,
             child: SizedBox(
               width: width,
               height: hitHeight,
@@ -2780,7 +2890,7 @@ class _SeekBarState extends State<_SeekBar> {
                       ),
                     ),
                   ),
-                  if (previewFraction != null)
+                  if (previewFraction != null && !expanded)
                     Positioned(
                       left: tooltipLeft,
                       bottom: previewLift,
@@ -2790,6 +2900,20 @@ class _SeekBarState extends State<_SeekBar> {
                           storyboard: widget.storyboard,
                           chapters: widget.chapters,
                           previewWidth: previewWidth,
+                        ),
+                      ),
+                    ),
+                  if (expanded)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: previewLift,
+                      child: IgnorePointer(
+                        child: _PreviewFilmstrip(
+                          position: previewPosition,
+                          duration: duration,
+                          storyboard: widget.storyboard!,
+                          chapters: widget.chapters,
                         ),
                       ),
                     ),
@@ -2899,6 +3023,156 @@ class _HeatmapPainter extends CustomPainter {
       oldDelegate.progress != progress ||
       oldDelegate.durationMs != durationMs ||
       oldDelegate.buckets != buckets;
+}
+
+/// Full-width storyboard strip shown after swiping the seek bar upward.
+/// Displays frames across the whole video and highlights the current pick.
+class _PreviewFilmstrip extends StatelessWidget {
+  const _PreviewFilmstrip({
+    required this.position,
+    required this.duration,
+    required this.storyboard,
+    required this.chapters,
+  });
+
+  final Duration position;
+  final Duration duration;
+  final Storyboard storyboard;
+  final List<Chapter> chapters;
+
+  Chapter? get _chapter {
+    Chapter? current;
+    final ms = position.inMilliseconds;
+    for (final chapter in chapters) {
+      if (chapter.startMs <= ms) {
+        current = chapter;
+      } else {
+        break;
+      }
+    }
+    return current;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.playerL10n;
+    final durationMs = math.max(duration.inMilliseconds, 1);
+    final fraction = (position.inMilliseconds / durationMs).clamp(0.0, 1.0);
+    final chapter = _chapter;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileCount = constraints.maxWidth < 420 ? 5 : 7;
+        final selectedIndex = (fraction * (tileCount - 1)).round().clamp(
+          0,
+          tileCount - 1,
+        );
+        final theme = context.playerTheme;
+        return Container(
+          key: const ValueKey('player-seek-preview-strip'),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+          decoration: BoxDecoration(
+            color: const Color(0xE6141414),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x99000000),
+                blurRadius: 18,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    formatDuration(position),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      height: 16 / 14,
+                      color: Colors.white,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (chapter != null && chapter.title.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        chapter.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (var i = 0; i < tileCount; i++) ...[
+                    if (i > 0) const SizedBox(width: 5),
+                    Expanded(
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: AnimatedContainer(
+                          key: ValueKey('player-seek-preview-tile-$i'),
+                          duration: const Duration(milliseconds: 120),
+                          curve: Curves.easeOut,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(
+                              color: i == selectedIndex
+                                  ? theme.progressColor
+                                  : Colors.white.withValues(alpha: 0.12),
+                              width: i == selectedIndex ? 2 : 1,
+                            ),
+                            boxShadow: i == selectedIndex
+                                ? [
+                                    BoxShadow(
+                                      color: theme.progressColor.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                      blurRadius: 10,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: _StoryboardTile(
+                            storyboard: storyboard,
+                            position: Duration(
+                              milliseconds: (durationMs * i / (tileCount - 1))
+                                  .round(),
+                            ),
+                            width: 160,
+                            height: 90,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.playerSeekPreviewHint,
+                style: const TextStyle(fontSize: 10.5, color: Colors.white54),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _PreviewCard extends StatelessWidget {

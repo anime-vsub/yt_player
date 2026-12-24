@@ -179,5 +179,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "episodeSearchHint": "Tìm theo số tập…",
+  "episodesEmpty": "Season này chưa có tập nào",
+  "episodesEmptySearch": "Không tìm thấy tập nào khớp với từ khóa",
+  "episodesLoadErrorTitle": "Không thể tải danh sách tập",
+  "seasonPickerTitle": "Chọn phần ({count})",
+  "seasonFallbackFull": "Toàn bộ mùa",
+  "cdSeasonList": "Danh sách phần",
+  "cdSort": "Sắp xếp",
+  "cdToggleView": "Đổi kiểu hiển thị",
+  "virtualSeasonTitle": "Tập {first}-{last}",
+  "episodesLoadErrorGeneric": "Kiểm tra kết nối rồi thử lại.",
+  "seasonEpisodesUnavailable": "Nguồn này không cung cấp danh sách tập cho các phần khác.",
+  "playerSeekPreviewHint": "Kéo để chọn khung hình"
 }

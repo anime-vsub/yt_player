@@ -266,12 +266,6 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
-  /// Duration (ms) of synthetic demo metadata currently in [_state]. Cleared
-  /// on load; used to regenerate the demo timeline when the real duration
-  /// arrives or changes.
-  int? _syntheticHeatmapMs;
-  int? _syntheticSegmentsMs;
-
   /// WebView page for the YouTube engine; rebuilt for every episode.
   WebViewController? get youtubeController =>
       _state.engine == PlaybackEngine.youtube ? _youtube?.webController : null;
@@ -285,8 +279,6 @@ class PlayerController extends ChangeNotifier {
     _appliedHintRate = source.hint.rateAtMs(startAtMs);
     _subtitleCache.clear();
     _subtitleRequest++;
-    _syntheticHeatmapMs = null;
-    _syntheticSegmentsMs = null;
     final engine = _engineFor(source);
     await _teardownDub();
     _teardownVideo(engine);
@@ -378,11 +370,6 @@ class PlayerController extends ChangeNotifier {
             heatmap: value.heatmap,
             duration:
                 value.durationMs != null && _state.duration.inMilliseconds == 0
-                ? Duration(milliseconds: value.durationMs!)
-                : _state.duration,
-          );
-          _applyDemoMetadata(
-            value.durationMs != null
                 ? Duration(milliseconds: value.durationMs!)
                 : _state.duration,
           );
@@ -517,7 +504,6 @@ class PlayerController extends ChangeNotifier {
       }),
       clock.durationStream.listen((duration) {
         _state = _state.copyWith(duration: duration);
-        _applyDemoMetadata(duration);
         notifyListeners();
       }),
       clock.positionStream.listen((position) {
@@ -546,35 +532,6 @@ class PlayerController extends ChangeNotifier {
         notifyListeners();
       }),
     ]);
-  }
-
-  /// Fills missing heatmap and skip ranges with deterministic demo data so
-  /// the overlay can be previewed with the current sources. Real heatmap data
-  /// from the resolver always wins; skip segments stay demo-only until a real
-  /// provider is wired in.
-  void _applyDemoMetadata(Duration duration) {
-    final ms = duration.inMilliseconds;
-    if (ms <= 0) return;
-    final hadHeatmap = _state.heatmap.isNotEmpty;
-    final hadSegments = _state.skipSegments.isNotEmpty;
-    var heatmap = _state.heatmap;
-    var skipSegments = _state.skipSegments;
-
-    if (!hadHeatmap ||
-        (_syntheticHeatmapMs != null && _syntheticHeatmapMs != ms)) {
-      heatmap = demoHeatmap(duration);
-      _syntheticHeatmapMs = heatmap.isEmpty ? null : ms;
-    }
-    if (!hadSegments ||
-        (_syntheticSegmentsMs != null && _syntheticSegmentsMs != ms)) {
-      skipSegments = demoSkipSegments(duration);
-      _syntheticSegmentsMs = skipSegments.isEmpty ? null : ms;
-    }
-
-    if (!identical(heatmap, _state.heatmap) ||
-        !identical(skipSegments, _state.skipSegments)) {
-      _state = _state.copyWith(heatmap: heatmap, skipSegments: skipSegments);
-    }
   }
 
   void _fail(String message) {

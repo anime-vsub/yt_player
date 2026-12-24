@@ -60,6 +60,9 @@ abstract class PlayerProgressDelegate {
   /// Highest episode index considered watched; used by drawer check marks.
   int watchedThrough(String seriesId) => -1;
 
+  /// Saved progress fraction in `0..1` for one episode row, or zero.
+  double episodeProgressFraction(String seriesId, int episodeIndex) => 0;
+
   Future<void> saveProgress(
     PlayerProgress progress, {
     bool force = false,
@@ -110,5 +113,12 @@ class MemoryPlayerProgressDelegate extends PlayerProgressDelegate {
     return progress.isFinished
         ? progress.episodeIndex
         : progress.episodeIndex - 1;
+  }
+
+  @override
+  double episodeProgressFraction(String seriesId, int episodeIndex) {
+    final progress = _progress[seriesId];
+    if (progress == null || progress.episodeIndex != episodeIndex) return 0;
+    return progress.percent;
   }
 }
