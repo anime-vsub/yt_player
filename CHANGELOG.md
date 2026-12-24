@@ -1,3 +1,10 @@
+# [0.5.0](https://github.com/anime-vsub/yt_player/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* **player:** expose source metadata, label builders and safer season/preview UX ([cbe2f3b](https://github.com/anime-vsub/yt_player/commit/cbe2f3b7ef7155a1003670af0db8d9800d205c77))
+
 # [0.4.0](https://github.com/anime-vsub/yt_player/compare/v0.3.0...v0.4.0) (2026-12-24)
 
 
