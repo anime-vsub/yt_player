@@ -1435,21 +1435,13 @@ class _Chrome extends StatelessWidget {
                       key: const ValueKey('player-fullscreen-actions'),
                       scrollDirection: Axis.horizontal,
                       reverse: true,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final action in actions)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: _FullscreenActionPill(
-                                action: action,
-                                onTap: () {
-                                  onInteraction();
-                                  action.onPressed();
-                                },
-                              ),
-                            ),
-                        ],
+                      child: _FullscreenActionGroup(
+                        actions: actions,
+                        scale: scale,
+                        onPressed: (action) {
+                          onInteraction();
+                          action.onPressed();
+                        },
                       ),
                     ),
                   ),
@@ -2264,52 +2256,87 @@ class _PillGroup extends StatelessWidget {
   }
 }
 
-class _FullscreenActionPill extends StatelessWidget {
-  const _FullscreenActionPill({required this.action, required this.onTap});
+class _FullscreenActionGroup extends StatelessWidget {
+  const _FullscreenActionGroup({
+    required this.actions,
+    required this.scale,
+    required this.onPressed,
+  });
 
-  final PlayerOverlayAction action;
-  final VoidCallback onTap;
+  final List<PlayerOverlayAction> actions;
+  final double scale;
+  final ValueChanged<PlayerOverlayAction> onPressed;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(context.playerTheme.pillRadius);
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Material(
-          color: action.active
-              ? const Color(0x33FF4D6D)
-              : context.playerTheme.glassTint,
-          borderRadius: radius,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
+    return SizedBox(
+      height: 40 * scale,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.playerTheme.glassTint,
+              borderRadius: radius,
+            ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: 4 * scale),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    action.icon,
-                    size: 18,
-                    color: action.active
-                        ? context.playerTheme.progressColor
-                        : Colors.white,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    action.label,
-                    style: TextStyle(
-                      color: action.active
-                          ? context.playerTheme.progressColor
-                          : Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
+                  for (final action in actions)
+                    _FullscreenActionButton(
+                      action: action,
+                      scale: scale,
+                      onTap: () => onPressed(action),
                     ),
-                  ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FullscreenActionButton extends StatelessWidget {
+  const _FullscreenActionButton({
+    required this.action,
+    required this.scale,
+    required this.onTap,
+  });
+
+  final PlayerOverlayAction action;
+  final double scale;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = action.active
+        ? context.playerTheme.progressColor
+        : Colors.white;
+    final size = 36 * scale;
+    return Tooltip(
+      message: action.label,
+      child: Semantics(
+        button: true,
+        label: action.label,
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            hoverColor: context.playerTheme.tonalHover,
+            highlightColor: context.playerTheme.tonalHover,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(action.icon, size: 21 * scale, color: color),
             ),
           ),
         ),

@@ -1,3 +1,9 @@
+## [0.6.5](https://github.com/anime-vsub/yt_player/compare/v0.6.4...v0.6.5) (2026-12-24)
+
+### Bug Fixes
+
+* **player:** group fullscreen actions into one blurred icon-only capsule
+
 ## [0.6.4](https://github.com/anime-vsub/yt_player/compare/v0.6.3...v0.6.4) (2026-12-24)
 
 ### Bug Fixes
