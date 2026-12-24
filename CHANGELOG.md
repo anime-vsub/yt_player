@@ -1,3 +1,9 @@
+## [0.6.2](https://github.com/anime-vsub/yt_player/compare/v0.6.1...v0.6.2) (2026-12-24)
+
+### Bug Fixes
+
+* **player:** match cinema mode switch size to the autoplay control
+
 ## [0.6.1](https://github.com/anime-vsub/yt_player/compare/v0.6.0...v0.6.1) (2026-12-24)
 
 ### Bug Fixes

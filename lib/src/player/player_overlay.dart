@@ -1836,11 +1836,19 @@ class _AutoplaySwitch extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.tooltip,
+    this.icon = Icons.play_arrow_rounded,
+    this.switchKey = const ValueKey('player-autoplay-switch'),
+    this.trackKeyPrefix = 'player-autoplay-track',
+    this.thumbKey = const ValueKey('player-autoplay-thumb'),
   });
 
   final bool value;
   final VoidCallback onChanged;
   final String tooltip;
+  final IconData icon;
+  final Key switchKey;
+  final String trackKeyPrefix;
+  final Key thumbKey;
 
   @override
   Widget build(BuildContext context) {
@@ -1851,7 +1859,7 @@ class _AutoplaySwitch extends StatelessWidget {
         toggled: value,
         label: tooltip,
         child: GestureDetector(
-          key: const ValueKey('player-autoplay-switch'),
+          key: switchKey,
           behavior: HitTestBehavior.opaque,
           onTap: onChanged,
           child: SizedBox(
@@ -1859,7 +1867,7 @@ class _AutoplaySwitch extends StatelessWidget {
             height: 36,
             child: Center(
               child: AnimatedContainer(
-                key: ValueKey('player-autoplay-track-${value ? 'on' : 'off'}'),
+                key: ValueKey('$trackKeyPrefix-${value ? 'on' : 'off'}'),
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
                 width: 36,
@@ -1878,18 +1886,14 @@ class _AutoplaySwitch extends StatelessWidget {
                       ? Alignment.centerRight
                       : Alignment.centerLeft,
                   child: Container(
-                    key: const ValueKey('player-autoplay-thumb'),
+                    key: thumbKey,
                     width: 16,
                     height: 16,
                     decoration: const BoxDecoration(
                       color: Color(0xFF0F0F0F),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.play_arrow_rounded,
-                      size: 11,
-                      color: Colors.white,
-                    ),
+                    child: Icon(icon, size: 11, color: Colors.white),
                   ),
                 ),
               ),
@@ -4224,13 +4228,14 @@ class _SettingsPanel extends StatelessWidget {
             _MenuRow(
               icon: Icons.theaters_outlined,
               title: l10n.playerCinemaMode,
-              trailingWidget: IgnorePointer(
-                child: Switch.adaptive(
-                  value: cinemaMode,
-                  activeTrackColor: Colors.white,
-                  activeThumbColor: const Color(0xFF0F0F0F),
-                  onChanged: (_) {},
-                ),
+              trailingWidget: _AutoplaySwitch(
+                value: cinemaMode,
+                onChanged: () => onToggleCinemaMode?.call(),
+                tooltip: l10n.playerCinemaMode,
+                icon: Icons.movie_outlined,
+                switchKey: const ValueKey('player-cinema-switch'),
+                trackKeyPrefix: 'player-cinema-track',
+                thumbKey: const ValueKey('player-cinema-thumb'),
               ),
               onTap: () => onToggleCinemaMode?.call(),
             ),
