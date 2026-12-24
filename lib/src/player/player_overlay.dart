@@ -4224,11 +4224,13 @@ class _SettingsPanel extends StatelessWidget {
             _MenuRow(
               icon: Icons.theaters_outlined,
               title: l10n.playerCinemaMode,
-              trailingWidget: Switch.adaptive(
-                value: cinemaMode,
-                activeTrackColor: Colors.white,
-                activeThumbColor: const Color(0xFF0F0F0F),
-                onChanged: (_) => onToggleCinemaMode?.call(),
+              trailingWidget: IgnorePointer(
+                child: Switch.adaptive(
+                  value: cinemaMode,
+                  activeTrackColor: Colors.white,
+                  activeThumbColor: const Color(0xFF0F0F0F),
+                  onChanged: (_) {},
+                ),
               ),
               onTap: () => onToggleCinemaMode?.call(),
             ),

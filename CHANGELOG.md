@@ -1,3 +1,9 @@
+## [0.6.1](https://github.com/anime-vsub/yt_player/compare/v0.6.0...v0.6.1) (2026-12-24)
+
+### Bug Fixes
+
+* **player:** prevent double toggle when tapping the cinema mode switch
+
 # [0.6.0](https://github.com/anime-vsub/yt_player/compare/v0.5.0...v0.6.0) (2026-12-24)
 
 ### Features
