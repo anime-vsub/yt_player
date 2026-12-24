@@ -1,3 +1,9 @@
+## [0.6.4](https://github.com/anime-vsub/yt_player/compare/v0.6.3...v0.6.4) (2026-12-24)
+
+### Bug Fixes
+
+* **player:** blur fullscreen action pills and align them to the right
+
 ## [0.6.3](https://github.com/anime-vsub/yt_player/compare/v0.6.2...v0.6.3) (2026-12-24)
 
 ### Bug Fixes

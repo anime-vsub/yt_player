@@ -1429,25 +1429,28 @@ class _Chrome extends StatelessWidget {
                     compact ? 8 : 16,
                     6,
                   ),
-                  child: SingleChildScrollView(
-                    key: const ValueKey('player-fullscreen-actions'),
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final action in actions)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: _FullscreenActionPill(
-                              action: action,
-                              onTap: () {
-                                onInteraction();
-                                action.onPressed();
-                              },
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: SingleChildScrollView(
+                      key: const ValueKey('player-fullscreen-actions'),
+                      scrollDirection: Axis.horizontal,
+                      reverse: true,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final action in actions)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: _FullscreenActionPill(
+                                action: action,
+                                onTap: () {
+                                  onInteraction();
+                                  action.onPressed();
+                                },
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -2269,38 +2272,45 @@ class _FullscreenActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: action.active
-          ? const Color(0x33FF4D6D)
-          : context.playerTheme.tonalBackground,
-      borderRadius: BorderRadius.circular(context.playerTheme.pillRadius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                action.icon,
-                size: 18,
-                color: action.active
-                    ? context.playerTheme.progressColor
-                    : Colors.white,
+    final radius = BorderRadius.circular(context.playerTheme.pillRadius);
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Material(
+          color: action.active
+              ? const Color(0x33FF4D6D)
+              : context.playerTheme.glassTint,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    action.icon,
+                    size: 18,
+                    color: action.active
+                        ? context.playerTheme.progressColor
+                        : Colors.white,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    action.label,
+                    style: TextStyle(
+                      color: action.active
+                          ? context.playerTheme.progressColor
+                          : Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              Text(
-                action.label,
-                style: TextStyle(
-                  color: action.active
-                      ? context.playerTheme.progressColor
-                      : Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
