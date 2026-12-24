@@ -308,7 +308,7 @@ class PlayerController extends ChangeNotifier {
       clearStoryboard: !directMetadata || source.storyboard == null,
       chapters: directMetadata ? source.chapters : const [],
       heatmap: directMetadata ? source.heatmap : const [],
-      skipSegments: const [],
+      skipSegments: directMetadata ? _skipSegmentsFor(source) : const [],
     );
     notifyListeners();
 
@@ -321,6 +321,21 @@ class PlayerController extends ChangeNotifier {
         break;
     }
   }
+
+  static List<SkipSegment> _skipSegmentsFor(PlayerSource source) => [
+    if (source.intro?.isValid == true)
+      SkipSegment(
+        kind: SkipSegmentKind.intro,
+        start: Duration(milliseconds: source.intro!.startMs),
+        end: Duration(milliseconds: source.intro!.endMs),
+      ),
+    if (source.outro?.isValid == true)
+      SkipSegment(
+        kind: SkipSegmentKind.outro,
+        start: Duration(milliseconds: source.outro!.startMs),
+        end: Duration(milliseconds: source.outro!.endMs),
+      ),
+  ];
 
   /// Public engine-selection helper for hosts/tests that want to preview how
   /// a source will be played without starting playback.

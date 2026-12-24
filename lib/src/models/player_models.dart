@@ -145,6 +145,28 @@ class PlayerPlaybackHint {
           defaultSpeed == other.defaultSpeed;
 }
 
+/// A millisecond range on the playback timeline (intro/outro markers).
+@immutable
+class PlayerTimeRange {
+  const PlayerTimeRange({required this.startMs, required this.endMs});
+
+  final int startMs;
+  final int endMs;
+
+  bool get isValid => endMs > startMs;
+
+  @override
+  int get hashCode => startMs.hashCode ^ endMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlayerTimeRange &&
+          runtimeType == other.runtimeType &&
+          startMs == other.startMs &&
+          endMs == other.endMs;
+}
+
 /// One playable stream of an episode.
 ///
 /// Direct MP4 and HLS URLs play through the native `media_kit` engine with the
@@ -157,6 +179,12 @@ class PlayerSource {
     required this.kind,
     required this.url,
     this.videoId,
+    this.name,
+    this.quality,
+    this.language,
+    this.isContent,
+    this.intro,
+    this.outro,
     this.referer,
     this.userAgent,
     this.headers = const [],
@@ -299,6 +327,25 @@ class PlayerSource {
   final PlayerSourceKind kind;
   final String url;
   final String? videoId;
+
+  /// Human name of the upstream server/stream, e.g. `"Ani-One"`.
+  final String? name;
+
+  /// Quality label reported by the source, e.g. `"1080p"`.
+  final String? quality;
+
+  /// Audio/subtitle language reported by the source, e.g. `"vi"`.
+  final String? language;
+
+  /// Whether [url] already holds raw media content instead of a page/url.
+  final bool? isContent;
+
+  /// Intro range reported by the source.
+  final PlayerTimeRange? intro;
+
+  /// Outro/ending range reported by the source.
+  final PlayerTimeRange? outro;
+
   final String? referer;
   final String? userAgent;
   final List<PlayerHeader> headers;
@@ -322,6 +369,30 @@ class PlayerSource {
     PlayerSourceKind.embed => 'Embed',
   };
 
+  /// Friendly source name, falling back to the stream kind label.
+  String get displayName {
+    final value = name?.trim();
+    if (value != null && value.isNotEmpty) return value;
+    return kindLabel;
+  }
+
+  /// `"1080p · vi"` when the source reports quality/language, else empty.
+  String get metaLabel {
+    final parts = <String>[];
+    for (final value in [quality, language]) {
+      final text = value?.trim();
+      if (text == null || text.isEmpty || parts.contains(text)) continue;
+      parts.add(text);
+    }
+    return parts.join(' · ');
+  }
+
+  /// Full picker label: `"Ani-One · 1080p · vi"`.
+  String get displayLabel {
+    final meta = metaLabel;
+    return meta.isEmpty ? displayName : '$displayName · $meta';
+  }
+
   /// `https://i.ytimg.com/vi/<id>/hqdefault.jpg` or null.
   String? get youtubeThumbnail {
     final id = videoId;
@@ -333,6 +404,12 @@ class PlayerSource {
     PlayerSourceKind? kind,
     String? url,
     String? videoId,
+    String? name,
+    String? quality,
+    String? language,
+    bool? isContent,
+    PlayerTimeRange? intro,
+    PlayerTimeRange? outro,
     String? referer,
     String? userAgent,
     List<PlayerHeader>? headers,
@@ -347,6 +424,12 @@ class PlayerSource {
     kind: kind ?? this.kind,
     url: url ?? this.url,
     videoId: videoId ?? this.videoId,
+    name: name ?? this.name,
+    quality: quality ?? this.quality,
+    language: language ?? this.language,
+    isContent: isContent ?? this.isContent,
+    intro: intro ?? this.intro,
+    outro: outro ?? this.outro,
     referer: referer ?? this.referer,
     userAgent: userAgent ?? this.userAgent,
     headers: headers ?? this.headers,
@@ -364,6 +447,12 @@ class PlayerSource {
       kind.hashCode ^
       url.hashCode ^
       videoId.hashCode ^
+      name.hashCode ^
+      quality.hashCode ^
+      language.hashCode ^
+      isContent.hashCode ^
+      intro.hashCode ^
+      outro.hashCode ^
       referer.hashCode ^
       userAgent.hashCode ^
       headers.hashCode ^
@@ -383,6 +472,12 @@ class PlayerSource {
           kind == other.kind &&
           url == other.url &&
           videoId == other.videoId &&
+          name == other.name &&
+          quality == other.quality &&
+          language == other.language &&
+          isContent == other.isContent &&
+          intro == other.intro &&
+          outro == other.outro &&
           referer == other.referer &&
           userAgent == other.userAgent &&
           headers == other.headers &&
@@ -402,17 +497,35 @@ class PlayerEpisode {
     required this.index,
     required this.label,
     this.title,
+    this.episodeNumber,
+    this.thumbnail,
+    this.quality,
+    this.language,
+    this.locked = false,
     required this.sources,
   });
 
   final int index;
   final String label;
   final String? title;
+  final String? episodeNumber;
+  final String? thumbnail;
+  final String? quality;
+  final String? language;
+  final bool locked;
   final List<PlayerSource> sources;
 
   @override
   int get hashCode =>
-      index.hashCode ^ label.hashCode ^ title.hashCode ^ sources.hashCode;
+      index.hashCode ^
+      label.hashCode ^
+      title.hashCode ^
+      episodeNumber.hashCode ^
+      thumbnail.hashCode ^
+      quality.hashCode ^
+      language.hashCode ^
+      locked.hashCode ^
+      sources.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -422,6 +535,11 @@ class PlayerEpisode {
           index == other.index &&
           label == other.label &&
           title == other.title &&
+          episodeNumber == other.episodeNumber &&
+          thumbnail == other.thumbnail &&
+          quality == other.quality &&
+          language == other.language &&
+          locked == other.locked &&
           sources == other.sources;
 }
 
@@ -431,21 +549,42 @@ class PlayerGroup {
   const PlayerGroup({
     required this.label,
     this.provider,
+    this.quality,
+    this.language,
+    this.isDub,
     required this.episodes,
   });
 
   final String label;
   final String? provider;
+  final String? quality;
+  final String? language;
+  final bool? isDub;
   final List<PlayerEpisode> episodes;
 
   String get displayNameSync {
-    final name = provider;
-    if (name == null || name.isEmpty) return label;
-    return '$label · $name';
+    final parts = <String>[];
+    void add(String? value) {
+      final text = value?.trim();
+      if (text == null || text.isEmpty || parts.contains(text)) return;
+      parts.add(text);
+    }
+
+    add(label);
+    add(provider);
+    add(quality);
+    add(language);
+    return parts.join(' · ');
   }
 
   @override
-  int get hashCode => label.hashCode ^ provider.hashCode ^ episodes.hashCode;
+  int get hashCode =>
+      label.hashCode ^
+      provider.hashCode ^
+      quality.hashCode ^
+      language.hashCode ^
+      isDub.hashCode ^
+      episodes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -454,7 +593,25 @@ class PlayerGroup {
           runtimeType == other.runtimeType &&
           label == other.label &&
           provider == other.provider &&
+          quality == other.quality &&
+          language == other.language &&
+          isDub == other.isDub &&
           episodes == other.episodes;
+}
+
+/// Host-provided label overrides for player components.
+///
+/// Every callback receives the already-resolved model and returns the text to
+/// display; returning `null` keeps the package default. This lets an app extend
+/// source rows, group chips and episode subtitles without forking the package.
+@immutable
+class PlayerLabelBuilders {
+  const PlayerLabelBuilders({this.source, this.group, this.episodeSubtitle});
+
+  final String? Function(PlayerSource source, int index)? source;
+  final String? Function(PlayerGroup group)? group;
+  final String? Function(PlayerEpisode episode, PlayerGroup? group)?
+  episodeSubtitle;
 }
 
 /// One selectable season/part (or virtual chunk) shown by the episode browser.

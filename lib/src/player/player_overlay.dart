@@ -81,6 +81,7 @@ class PlayerOverlay extends StatefulWidget {
     this.selectedSourceUrl,
     this.videoZoom = kMinPlayerZoom,
     this.onVideoZoomChanged,
+    this.labels,
   });
 
   final PlayerMediaDetail detail;
@@ -132,6 +133,9 @@ class PlayerOverlay extends StatefulWidget {
   /// Called while pinching to scale the video surface. The screen clamps and
   /// applies it; `null` keeps the overlay usable standalone in tests.
   final ValueChanged<double>? onVideoZoomChanged;
+
+  /// Optional host label overrides for source/group rows.
+  final PlayerLabelBuilders? labels;
 
   @override
   State<PlayerOverlay> createState() => _PlayerOverlayState();
@@ -604,6 +608,7 @@ class _PlayerOverlayState extends State<PlayerOverlay> {
                   forward: _pageForward,
                   state: state,
                   episode: _episode,
+                  labels: widget.labels,
                   selectedSourceUrl: widget.selectedSourceUrl,
                   captionStyle: _captionStyles.style,
                   onPage: _goToSettingsPage,
@@ -3204,40 +3209,40 @@ class _PreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final board = storyboard;
+    final hasFrame = board != null && board.fragments.isNotEmpty;
     final height = previewWidth * 9 / 16;
     final chapter = _chapter;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: previewWidth,
-          height: height,
-          decoration: BoxDecoration(
-            color: const Color(0xFF1F1F1F),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x99000000),
-                blurRadius: 18,
-                offset: Offset(0, 6),
-              ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: board == null
-              ? const Center(
-                  child: Icon(Icons.movie_outlined, color: Colors.white38),
-                )
-              : _StoryboardTile(
-                  storyboard: board,
-                  position: position,
-                  width: previewWidth,
-                  height: height,
+        if (hasFrame) ...[
+          Container(
+            key: const ValueKey('player-seek-preview-thumb'),
+            width: previewWidth,
+            height: height,
+            decoration: BoxDecoration(
+              color: const Color(0xFF1F1F1F),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x99000000),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
                 ),
-        ),
-        const SizedBox(height: 4),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: _StoryboardTile(
+              storyboard: board,
+              position: position,
+              width: previewWidth,
+              height: height,
+            ),
+          ),
+          const SizedBox(height: 4),
+        ],
         Container(
           constraints: BoxConstraints(maxWidth: previewWidth + 24),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -3695,6 +3700,7 @@ class _SettingsPanel extends StatelessWidget {
     required this.forward,
     required this.state,
     required this.episode,
+    this.labels,
     required this.selectedSourceUrl,
     required this.captionStyle,
     required this.onPage,
@@ -3714,6 +3720,7 @@ class _SettingsPanel extends StatelessWidget {
   final bool forward;
   final PlayerStateView state;
   final PlayerEpisode? episode;
+  final PlayerLabelBuilders? labels;
   final String? selectedSourceUrl;
   final CaptionStyle captionStyle;
   final ValueChanged<_SettingsPage> onPage;
@@ -3730,6 +3737,17 @@ class _SettingsPanel extends StatelessWidget {
   List<PlayerSource> get _sources => episode?.sources ?? const [];
   bool get _hasDub => _sources.any((source) => source.hasDub);
 
+  String _sourceTitle(PlayerSource source, int index) {
+    final custom = labels?.source?.call(source, index);
+    if (custom != null) return custom;
+    final hasName = source.name?.trim().isNotEmpty ?? false;
+    final base = hasName
+        ? source.displayName
+        : '${source.kindLabel} #${index + 1}';
+    final meta = source.metaLabel;
+    return meta.isEmpty ? base : '$base · $meta';
+  }
+
   String _sourceLabel() {
     final sources = _sources;
     if (sources.isEmpty) return '';
@@ -3737,8 +3755,7 @@ class _SettingsPanel extends StatelessWidget {
         ? 0
         : sources.indexWhere((source) => source.url == selectedSourceUrl);
     if (index < 0) return '${sources.length}';
-    final source = sources[index];
-    return '${source.kindLabel} #${index + 1}';
+    return _sourceTitle(sources[index], index);
   }
 
   static const _speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
@@ -4217,7 +4234,7 @@ class _SettingsPanel extends StatelessWidget {
               checked: selectedSourceUrl != null
                   ? source.url == selectedSourceUrl
                   : index == 0,
-              title: '${source.kindLabel} #${index + 1}',
+              title: _sourceTitle(source, index),
               trailing: source.hasDub ? l10n.playerDubActive : null,
               onTap: () => onSelectSource(source),
             ),

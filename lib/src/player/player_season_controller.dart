@@ -315,8 +315,13 @@ class PlayerSeasonController extends ChangeNotifier {
       final id = '$realId#$i';
       _chunkCache[id] = chunks[i];
       final episodes = chunks[i].expand((group) => group.episodes).toList();
-      final first = episodes.first.label;
-      final last = episodes.last.label;
+      String rangeLabel(PlayerEpisode episode) {
+        final number = episode.episodeNumber?.trim();
+        return number != null && number.isNotEmpty ? number : episode.label;
+      }
+
+      final first = rangeLabel(episodes.first);
+      final last = rangeLabel(episodes.last);
       virtual.add(PlayerSeason(id: id, title: _virtualTitle(first, last)));
     }
     var selectedChunk = 0;
@@ -380,6 +385,9 @@ class PlayerSeasonController extends ChangeNotifier {
           PlayerGroup(
             label: group.label,
             provider: group.provider,
+            quality: group.quality,
+            language: group.language,
+            isDub: group.isDub,
             episodes: episodes,
           ),
         );

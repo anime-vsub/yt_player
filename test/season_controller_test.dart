@@ -7,6 +7,7 @@ PlayerEpisode _episode(int index) => PlayerEpisode(
   index: index,
   label: 'Tập $index',
   title: 'Episode $index',
+  episodeNumber: '$index',
   sources: [PlayerSource.fromUrl('https://example.com/$index.mp4')],
 );
 
@@ -143,9 +144,9 @@ void main() {
 
     expect(controller.realSeasons.map((s) => s.id), ['s1', 's2']);
     expect(controller.effectiveSeasons.map((s) => s.title), [
-      'Tập Tập 1-Tập 50',
-      'Tập Tập 51-Tập 100',
-      'Tập Tập 101-Tập 120',
+      'Tập 1-50',
+      'Tập 51-100',
+      'Tập 101-120',
       'Season 2',
     ]);
     expect(controller.selectedSeasonId, 's1#1');

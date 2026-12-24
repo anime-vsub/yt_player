@@ -195,6 +195,11 @@ void main() {
     await tester.pump();
     // Half of a two-minute video.
     expect(find.text('1:00'), findsOneWidget);
+    // No storyboard so no thumbnail placeholder is rendered.
+    expect(
+      find.byKey(const ValueKey('player-seek-preview-thumb')),
+      findsNothing,
+    );
     await gesture.removePointer();
   });
 

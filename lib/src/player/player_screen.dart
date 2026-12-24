@@ -50,6 +50,7 @@ class PlayerScreen extends StatefulWidget {
     this.theme,
     this.systemControls,
     this.onProgressSaved,
+    this.labels,
   });
 
   final PlayerMediaDetail detail;
@@ -90,6 +91,10 @@ class PlayerScreen extends StatefulWidget {
 
   /// Host notification after a checkpoint is written (e.g. refresh lists).
   final void Function(PlayerProgress progress, bool force)? onProgressSaved;
+
+  /// Optional host overrides for labels in the overlay source picker and the
+  /// episode browser group chips/rows.
+  final PlayerLabelBuilders? labels;
 
   @override
   State<PlayerScreen> createState() => PlayerScreenState();
@@ -338,25 +343,13 @@ class PlayerScreenState extends State<PlayerScreen>
     var source = episode.sources.first;
     if (storedOffset != 0 && source.dub != null) {
       final dub = source.dub!;
-      source = PlayerSource(
-        kind: source.kind,
-        url: source.url,
-        videoId: source.videoId,
-        referer: source.referer,
-        userAgent: source.userAgent,
-        headers: source.headers,
+      source = source.copyWith(
         dub: PlayerDubTrack(
           url: dub.url,
           offsetMs: storedOffset,
           mime: dub.mime,
           muteVideo: dub.muteVideo,
         ),
-        dubFallbackUrl: source.dubFallbackUrl,
-        hint: source.hint,
-        subtitles: source.subtitles,
-        storyboard: source.storyboard,
-        chapters: source.chapters,
-        heatmap: source.heatmap,
       );
     }
 
@@ -684,6 +677,7 @@ class PlayerScreenState extends State<PlayerScreen>
                         isFullscreen: _fullscreen,
                         onToggleFullscreen: _toggleFullscreen,
                         captionStyles: _captionStyles,
+                        labels: widget.labels,
                         videoZoom: _videoZoom,
                         onVideoZoomChanged: _setVideoZoom,
                       ),
@@ -701,6 +695,7 @@ class PlayerScreenState extends State<PlayerScreen>
                               widget.detail.card.id,
                               episode.index,
                             ),
+                        labels: widget.labels,
                         onClose: () => setState(() => _drawerOpen = false),
                         onGroupSelected: (group) =>
                             setState(() => _groupIndex = group),
@@ -909,6 +904,7 @@ class _EpisodeDrawer extends StatelessWidget {
     required this.watchedThrough,
     required this.posterUrl,
     required this.episodeProgress,
+    this.labels,
     required this.onClose,
     required this.onGroupSelected,
     required this.onSelect,
@@ -922,6 +918,7 @@ class _EpisodeDrawer extends StatelessWidget {
   final int watchedThrough;
   final String? posterUrl;
   final double Function(PlayerEpisode episode) episodeProgress;
+  final PlayerLabelBuilders? labels;
   final VoidCallback onClose;
   final ValueChanged<int> onGroupSelected;
   final void Function(int groupIndex, PlayerEpisode episode) onSelect;
@@ -1045,6 +1042,7 @@ class _EpisodeDrawer extends StatelessWidget {
                       watchedThrough: watchedThrough,
                       posterUrl: posterUrl,
                       episodeProgress: episodeProgress,
+                      labels: labels,
                       loading: controller.loading,
                       error: controller.error,
                       onRetry: controller.retry,

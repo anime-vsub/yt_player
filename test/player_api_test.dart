@@ -50,6 +50,7 @@ void main() {
     final mp4 = PlayerSource.fromUrl('https://cdn.example.com/video.mp4');
     expect(mp4.kind, PlayerSourceKind.direct);
     expect(mp4.kindLabel, 'MP4');
+    expect(mp4.displayLabel, 'MP4');
 
     final watch = PlayerSource.fromUrl(
       'https://www.youtube.com/watch?v=P2hfW_eHh7A',
@@ -69,6 +70,18 @@ void main() {
       const PlayerSource.embed('https://example.com/embed').kind,
       PlayerSourceKind.embed,
     );
+  });
+
+  test('group display name includes quality and language', () {
+    const group = PlayerGroup(
+      label: 'Thuyết Minh',
+      provider: 'Ani-One',
+      quality: '1080p',
+      language: 'vi',
+      isDub: true,
+      episodes: [],
+    );
+    expect(group.displayNameSync, 'Thuyết Minh · Ani-One · 1080p · vi');
   });
 
   test('direct and HLS constructors keep headers, dub and metadata', () {
@@ -97,6 +110,12 @@ void main() {
     );
     expect(source.kind, PlayerSourceKind.hls);
     expect(source.hasDub, isTrue);
+    final renamed = source.copyWith(
+      name: 'Ani-One',
+      quality: '1080p',
+      language: 'vi',
+    );
+    expect(renamed.displayLabel, 'Ani-One · 1080p · vi');
     expect(source.dub!.offsetMs, -250);
     expect(source.dub!.muteVideo, isFalse);
     expect(source.hint.defaultSpeed, 1.25);

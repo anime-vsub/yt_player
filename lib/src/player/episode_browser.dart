@@ -29,6 +29,7 @@ class EpisodeBrowser extends StatefulWidget {
     this.loading = false,
     this.error,
     this.onRetry,
+    this.labels,
     required this.onSelectEpisode,
   });
 
@@ -56,6 +57,7 @@ class EpisodeBrowser extends StatefulWidget {
   final bool loading;
   final String? error;
   final VoidCallback? onRetry;
+  final PlayerLabelBuilders? labels;
   final void Function(int groupIndex, PlayerEpisode episode) onSelectEpisode;
 
   @override
@@ -365,7 +367,7 @@ class _EpisodeBrowserState extends State<EpisodeBrowser> {
                 padding: const EdgeInsets.symmetric(horizontal: 11),
                 child: Center(
                   child: Text(
-                    group.displayNameSync,
+                    widget.labels?.group?.call(group) ?? group.displayNameSync,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
@@ -571,7 +573,7 @@ class _EpisodeBrowserState extends State<EpisodeBrowser> {
           itemBuilder: (context, index) {
             final ep = episodes[index];
             final active = _isActive(ep, groupIndex);
-            final playable = ep.sources.isNotEmpty;
+            final playable = ep.sources.isNotEmpty && !ep.locked;
             return Material(
               color: active
                   ? palette.progressColor.withValues(alpha: 0.2)
@@ -636,22 +638,49 @@ class _EpisodeBrowserState extends State<EpisodeBrowser> {
       itemBuilder: (context, index) {
         final ep = episodes[index];
         final active = _isActive(ep, groupIndex);
-        final playable = ep.sources.isNotEmpty;
+        final playable = ep.sources.isNotEmpty && !ep.locked;
         final watched =
             widget.watchedThrough >= 0 &&
             ep.index <= widget.watchedThrough &&
             !active;
         final progress = widget.episodeProgress?.call(ep) ?? 0.0;
         final title = (ep.title?.isNotEmpty ?? false) ? ep.title! : ep.label;
-        final byline = ep.sources.isNotEmpty
-            ? ep.sources.first.kindLabel
-            : (group?.displayNameSync ?? '');
+        final source = ep.sources.isNotEmpty ? ep.sources.first : null;
+        final bylineParts = <String>[];
+        void addByline(String? value) {
+          final text = value?.trim();
+          if (text == null || text.isEmpty || bylineParts.contains(text)) {
+            return;
+          }
+          bylineParts.add(text);
+        }
+
+        if (source != null) {
+          final sourceName = source.name?.trim();
+          addByline(
+            sourceName != null && sourceName.isNotEmpty
+                ? sourceName
+                : source.kindLabel,
+          );
+          addByline(source.quality ?? ep.quality);
+          addByline(source.language ?? ep.language);
+        } else {
+          addByline(ep.quality);
+          addByline(ep.language);
+          addByline(group?.displayNameSync);
+        }
+        final defaultByline = bylineParts.join(' · ');
+        final byline =
+            widget.labels?.episodeSubtitle?.call(ep, group) ?? defaultByline;
+        final thumb = ep.thumbnail?.trim();
 
         return _EpisodeListCard(
           episode: ep,
           title: title,
           byline: byline,
-          posterUrl: widget.posterUrl,
+          posterUrl: thumb != null && thumb.isNotEmpty
+              ? thumb
+              : widget.posterUrl,
           active: active,
           watched: watched,
           playable: playable,
@@ -917,7 +946,11 @@ class _EpisodeListCard extends StatelessWidget {
                     ),
                   ),
                 Icon(
-                  active ? Icons.volume_up_rounded : Icons.play_arrow_rounded,
+                  episode.locked
+                      ? Icons.lock_outline_rounded
+                      : active
+                      ? Icons.volume_up_rounded
+                      : Icons.play_arrow_rounded,
                   size: 20,
                   color: active ? palette.progressColor : palette.drawerText,
                 ),
