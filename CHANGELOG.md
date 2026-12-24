@@ -1,3 +1,10 @@
+# [0.4.0](https://github.com/anime-vsub/yt_player/compare/v0.3.0...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* **player:** add season browser and swipe-up storyboard preview ([d72b792](https://github.com/anime-vsub/yt_player/commit/d72b79293c134009c509fdf63fd460a3b62b4df5))
+
 # [0.3.0](https://github.com/anime-vsub/yt_player/compare/v0.2.1...v0.3.0) (2026-12-21)
 
 
